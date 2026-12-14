@@ -44,7 +44,10 @@ header .clock{font-size:13px;background:rgba(255,255,255,.16);padding:6px 11px;b
   color:#fff;padding:9px 15px;border-radius:999px;font-size:14px;font-weight:700}
 .chip.on{background:#fff;color:var(--brand-d);border-color:#fff}
 
-.hbtns{display:flex;gap:8px;flex:0 0 auto}
+.hbtns{display:flex;gap:6px;flex:0 0 auto}
+header .top h1{font-size:19px;line-height:1.3;margin:0}
+header .top .sub{font-size:12px}
+@media (max-width:400px){ .hbtn{padding:8px 10px;font-size:13px} header .top h1{font-size:18px} }
 .hbtn{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.28);color:#fff;
   padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:800;min-width:64px}
 .hbtn:disabled{opacity:.6}
@@ -102,8 +105,22 @@ nav button.on{color:var(--brand);background:var(--brand-l)}
 
 
 /* ---------- locked ---------- */
-body.locked{padding-bottom:0;background:#0b0f14}
+body.locked{padding-bottom:0;background:var(--bg)}
 body.locked nav{display:none}
+.stwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:var(--bg)}
+.stcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(15,40,35,.07)}
+.stico{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center}
+.stico svg{width:30px;height:30px;stroke:#fff}
+.stapp{font-size:13px;color:var(--muted);margin-bottom:6px}
+.stcard h1{font-size:22px;margin:0 0 8px;color:var(--ink)}
+.stcard p{font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 18px}
+.stcontact{border-top:1px solid var(--line);padding-top:16px}
+.stlabel{font-size:13px;color:var(--muted);margin-bottom:4px}
+.stname{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:12px}
+.sttel{font-size:18px;letter-spacing:1px}
+.askwrap{position:fixed;inset:0;background:rgba(9,14,20,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+.askcard{background:#fff;border-radius:18px;padding:18px;max-width:360px;width:100%;text-align:right;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.askcard h1{font-size:18px;margin:0 0 4px}
 .lockwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px;
   background:#0b0f14;color:#e8edf3;text-align:center;direction:rtl}
 .lockcard{max-width:420px}
@@ -224,6 +241,8 @@ const S = {
   cachedAt: null,    // وقت آخر تحديث ناجح
   online: true,
   drawer: { entries: [], balance: 0, pending: [] },
+  requests: [],      // طلبات الموظف المستنية موافقة الطبيب (إلغاء)
+  ask: null,         // مودال الطلب المفتوح
   patResults: null,
   employees: [],
   orders: {},
@@ -524,16 +543,22 @@ function checkSwitch(){
 }
 function renderLocked(){
   const maint = S.locked === 'maintenance';
+  const name = S.publicInfo.appName || S.settings.appName || 'عيادة الدكتور';
   return `
-  <div class="lockwrap">
-    <div class="lockcard">
-      <div class="lockico">${maint ? ICO.tool : ICO.lock}</div>
+  <div class="stwrap">
+    <div class="stcard">
+      <div class="stico">${maint ? ICO.tool : ICO.lock}</div>
+      <div class="stapp">${esc(name)}</div>
       <h1>${maint ? 'التطبيق تحت الصيانة' : 'تم قفل هذا التطبيق'}</h1>
       <p>${maint
-        ? 'بنعمل تحديث على التطبيق دلوقتي. المواعيد والدخل محفوظين ومش هيتأثروا، والدخول هيرجع لوحده أول ما الصيانة تخلص.'
-        : 'التطبيق متوقف مؤقتاً. المواعيد والدخل محفوظين ومش هيتأثروا، والدخول هيرجع لوحده أول ما يتفتح تاني.'}</p>
-      <p class="lockfoot">لو محتاج حاجة، كلّم العيادة${S.settings.phone ? ' على <b dir="ltr">' + esc(S.settings.phone) + '</b>' : ''}.</p>
-      <button class="btn ghost" data-act="recheck">إعادة المحاولة</button>
+        ? 'بنعمل تحديثات على النظام دلوقتي. جرّب تاني بعد شوية، وبياناتك زي ما هي.'
+        : 'التطبيق متوقف مؤقتاً. جرّب تاني بعد شوية، وبياناتك زي ما هي.'}</p>
+      <div class="stcontact">
+        <div class="stlabel">تواصل مع الأدمن</div>
+        <div class="stname">خالد ايهاب</div>
+        <a class="btn pri wide sttel" href="tel:+20150009916" dir="ltr">01500099916</a>
+      </div>
+      <button class="btn ghost wide" style="margin-top:10px" data-act="recheck">جرّب تاني</button>
     </div>
   </div>`;
 }
@@ -553,7 +578,7 @@ function header(){
     && (S.clinic==='all' || a.clinicId===S.clinic)).reduce((m,a)=>Math.max(m,num(a.turn)),0);
   return `<header><div class="wrap">
     <div class="top">
-      <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0} · v27</div></div>
+      <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0} · v28</div></div>
       <div class="hbtns">
         <button class="hbtn" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : 'تحديث'}</button>
         ${S.role === 'doctor' ? `<button class="hbtn" data-act="nav" data-id="admin" aria-label="الإدارة">⚙︎</button>` : ''}
@@ -618,20 +643,30 @@ function apptCard(a){
          <button class="btn bad" data-act="rejectBooking" data-id="${a.id}">رفض</button>`
       : `<span class="hint">بانتظار موافقة الطبيب</span>`;
   } else if (String(a.status) === 'cancelled') {
-    acts = isDoc ? `<button class="btn ok" data-act="reopen" data-id="${a.id}">إرجاع الحجز</button>` : '';
+    acts = `<button class="btn ok" data-act="restoreAppt" data-id="${a.id}">إرجاع الحجز</button>`;
   } else if (String(a.status) === 'done') {
-    acts = `<button class="btn ghost" data-act="arrived" data-id="${a.id}">رجوع لـ«وصل»</button>`
-         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+    acts = `<button class="btn ghost" data-act="reopenExam" data-id="${a.id}">إعادة الكشف</button>`
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>`
+                  : `<button class="btn ghost" data-act="askCancel" data-id="${a.id}">طلب إلغاء</button>`);
   } else if (String(a.status) === 'arrived') {
     acts = `<button class="btn pri" data-act="done" data-id="${a.id}">تم الكشف</button>
             <button class="btn bad" data-act="noshow" data-id="${a.id}">لم يحضر</button>`
-         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>`
+                  : `<button class="btn ghost" data-act="askCancel" data-id="${a.id}">طلب إلغاء</button>`);
   } else {
     acts = `<button class="btn ok" data-act="arrived" data-id="${a.id}">وصل</button>
             <button class="btn pri" data-act="done" data-id="${a.id}">تم الكشف</button>
             <button class="btn bad" data-act="noshow" data-id="${a.id}">لم يحضر</button>`
-         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>`
+                  : `<button class="btn ghost" data-act="askCancel" data-id="${a.id}">طلب إلغاء</button>`);
   }
+  if (String(a.status) !== 'cancelled' && String(a.status) !== 'pending') {
+    acts += `<button class="btn ghost" data-act="askMoney" data-id="${a.id}" data-kind="discount">خصم</button>
+             <button class="btn ghost" data-act="askMoney" data-id="${a.id}" data-kind="refund">استرداد</button>
+             <button class="btn ghost" data-act="askMoney" data-id="${a.id}" data-kind="fee">تعديل السعر</button>`;
+  }
+  const pendCancel = cancelReqOf(a.id);
+  if (pendCancel) acts = `<span class="hint">طلب إلغاء بانتظار موافقة الطبيب</span>`;
   const movable = S.role && String(a.date) === today() && a.status !== 'cancelled';
   const mv = movable ? `<div style="display:flex;gap:6px;flex:0 0 auto">
       <button class="btn ghost" style="padding:6px 10px;min-width:38px" data-act="moveUp" data-id="${a.id}">▲</button>
@@ -834,11 +869,53 @@ function viewPatient(){
 function viewApprovals(){
   const pend = S.appts.filter(a => String(a.status) === 'pending')
     .sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.turn - b.turn);
-  return header() + `<div class="wrap"><div class="section">
-    <h2>الموافقات <span class="cnt">${pend.length}</span></h2>
-    ${pend.length ? pend.map(apptCard).join('')
-      : `<div class="card empty">مفيش حجوزات مستنية موافقة</div>`}
-  </div></div>`;
+  const cancels = (S.requests || []).filter(r => String(r.status) === 'pending' && String(r.kind) === 'cancel');
+  const total = pend.length + cancels.length;
+  const cancelCards = cancels.map(r => {
+    const a = findAppt(r.apptId);
+    return `<div class="card">
+      <div class="appt"><div class="time"><b>${a ? esc(a.turn) : '—'}</b><span>دور</span></div>
+        <div style="flex:1">
+          <div class="who"><b>${esc(a ? a.patient : 'حجز مش موجود')}</b><span class="pill pending">طلب إلغاء</span></div>
+          ${a ? `<div class="phone">${esc(a.phone)}</div><div class="m">${esc((clinicById(a.clinicId) || {}).name || '')} · ${esc(a.type)}</div>` : ''}
+          <div class="m">طلبه: ${esc(r.by || '')}${r.note ? ' · السبب: ' + esc(r.note) : ''}</div>
+        </div></div>
+      <div class="acts">
+        <button class="btn ok" data-act="approveCancel" data-id="${r.id}">موافقة على الإلغاء</button>
+        <button class="btn bad" data-act="rejectCancel" data-id="${r.id}">رفض</button>
+      </div></div>`;
+  }).join('');
+  const moneyReqs = (S.requests || []).filter(r => String(r.status) === 'pending' && ['fee','discount','refund'].indexOf(String(r.kind)) !== -1);
+  const MONEY_L = { fee:'تعديل السعر', discount:'خصم', refund:'استرداد' };
+  const moneyCards = moneyReqs.map(r => {
+    const a = findAppt(r.apptId);
+    return `<div class="card">
+      <div class="appt"><div class="time"><b>${a ? esc(a.turn) : '—'}</b><span>دور</span></div>
+        <div style="flex:1">
+          <div class="who"><b>${esc(a ? a.patient : 'حجز مش موجود')}</b><span class="pill pending">${MONEY_L[r.kind] || r.kind}</span></div>
+          <div class="m">المبلغ: ${money(r.amount)} ج${a ? ' · الحالي: ' + money(a.fee) + ' ج' : ''}</div>
+          <div class="m">طلبه: ${esc(r.by || '')}${r.note ? ' · السبب: ' + esc(r.note) : ''}</div>
+        </div></div>
+      <div class="acts">
+        <button class="btn ok" data-act="approveMoney" data-id="${r.id}">موافقة</button>
+        <button class="btn bad" data-act="rejectMoney" data-id="${r.id}">رفض</button>
+      </div></div>`;
+  }).join('');
+  return header() + `<div class="wrap">
+    <div class="section">
+      <h2>طلبات الفلوس <span class="cnt">${moneyReqs.length}</span></h2>
+      ${moneyReqs.length ? moneyCards : `<div class="card empty">مفيش طلبات فلوس</div>`}
+    </div>
+    <div class="section">
+      <h2>طلبات الإلغاء <span class="cnt">${cancels.length}</span></h2>
+      ${cancels.length ? cancelCards : `<div class="card empty">مفيش طلبات إلغاء</div>`}
+    </div>
+    <div class="section">
+      <h2>حجوزات مستنية موافقة <span class="cnt">${pend.length}</span></h2>
+      ${pend.length ? pend.map(apptCard).join('')
+        : `<div class="card empty">مفيش حجوزات مستنية موافقة</div>`}
+    </div>
+  </div>`;
 }
 
 function viewDrawer(){
@@ -1143,6 +1220,19 @@ function restoreInputs(o){
     if (el && el.value !== o[id]) el.value = o[id];
   });
 }
+function askModal(){
+  const m = S.ask; if (!m) return '';
+  const L = { fee:'تعديل سعر الكشف', discount:'خصم', refund:'استرداد', cancel:'طلب إلغاء الحجز' };
+  const needsAmount = m.kind !== 'cancel';
+  return `<div class="askwrap"><div class="askcard">
+    <h1>${L[m.kind] || ''}</h1>
+    <div class="m" style="margin-bottom:10px">${esc(m.patient || '')}${m.turn ? ' · دور ' + esc(m.turn) : ''}</div>
+    ${needsAmount ? `<div class="field"><label>${m.kind === 'fee' ? 'السعر الجديد' : 'المبلغ بالجنيه'}</label><input id="a-amount" inputmode="numeric" value="${esc(m.amount || '')}" placeholder="0"></div>` : ''}
+    <div class="field"><label>السبب ${m.kind === 'cancel' ? '' : '(اختياري)'}</label><input id="a-note" value="${esc(m.note || '')}" placeholder="مثال: المريض اعتذر"></div>
+    <button class="btn pri wide" data-act="askSend">إرسال${S.role === 'doctor' ? ' وتنفيذ' : ' للطبيب'}</button>
+    <button class="btn ghost wide" style="margin-top:8px" data-act="askClose">إلغاء</button>
+  </div></div>`;
+}
 function render(){
   document.title = S.publicInfo.appName || S.settings.appName;
   const app = $('#app');
@@ -1165,7 +1255,7 @@ function render(){
              : S.view === 'patients' ? viewPatient()
              : S.view === 'approve' ? viewApprovals()
              : S.view === 'admin' ? viewAdmin() : viewToday();
-  app.innerHTML = body + nav();
+  app.innerHTML = body + nav() + askModal();
   fitBottom();
   restoreInputs(keep);
 }
@@ -1187,6 +1277,7 @@ function toast(msg){
 
 /* ---------- الأفعال ---------- */
 function findAppt(id){ return S.appts.find(a => a.id === id); }
+function cancelReqOf(id){ return (S.requests || []).find(r => String(r.apptId) === String(id) && String(r.status) === 'pending' && String(r.kind) === 'cancel'); }
 function setStatus(id, status){
   const a = findAppt(id); if (!a) return;
   a.status = status;
@@ -1245,6 +1336,39 @@ const ACTIONS = {
       await refresh(true);
     } catch (e) { toast('محتاج نت'); }
   },
+  askCancel(id){
+    const a = findAppt(id); if (!a) return;
+    S.ask = { kind: 'cancel', id: id, patient: a.patient, turn: a.turn, amount: '', note: '' };
+    render();
+  },
+  askClose(){ S.ask = null; render(); },
+  async askSend(){
+    const m = S.ask; if (!m) return;
+    const amount = m.kind === 'cancel' ? 0 : num(($('#a-amount') || {}).value || '');
+    const note = (($('#a-note') || {}).value || '').trim();
+    if (m.kind !== 'cancel' && !(amount >= 0)) { toast('اكتب مبلغ صحيح'); return; }
+    S.ask = null;
+    try {
+      const r = m.kind === 'cancel'
+        ? await api('requestCancel', [S.sess, m.id, note])
+        : await api('requestMoney', [S.sess, { kind: m.kind, apptId: m.id, amount: amount, note: note }]);
+      if (!r || !r.ok) { toast('مش قادر أسجل الطلب'); render(); return; }
+      toast(S.role === 'doctor' ? 'تم التنفيذ' : 'الطلب اتبعت للطبيب');
+      await refresh(true);
+    } catch (e) { toast('محتاج نت'); render(); }
+  },
+  askMoney(id, el){
+    const a = findAppt(id); if (!a) return;
+    const kind = (el && el.getAttribute('data-kind')) || 'fee';
+    S.ask = { kind: kind, id: id, patient: a.patient, turn: a.turn, amount: kind === 'fee' ? String(a.fee || '') : '', note: '' };
+    render();
+  },
+  async approveMoney(id){ await callStatus('decideMoney', [S.sess, id, true, ''], 'تم التنفيذ'); },
+  async rejectMoney(id){ await callStatus('decideMoney', [S.sess, id, false, ''], 'الطلب اترفض، مفيش حاجة اتغيرت'); },
+  async approveCancel(id){ await callStatus('decideCancel', [S.sess, id, true, ''], 'تم الإلغاء والدرج اتعمل فيه قيد عكس'); },
+  async rejectCancel(id){ await callStatus('decideCancel', [S.sess, id, false, ''], 'الطلب اترفض، الحجز زي ما هو'); },
+  async restoreAppt(id){ await callStatus('restoreAppt', [S.sess, id], 'رجع الحجز'); },
+  async reopenExam(id){ await callStatus('reopenExam', [S.sess, id], 'الكشف اتفتح تاني'); },
   done(id){ setStatus(id,'done'); },
   cancel(id){ setStatus(id,'cancelled'); },
   noshow(id){ setStatus(id,'noshow'); },
@@ -1539,6 +1663,7 @@ function applyData(d){
   S.anns     = d.anns     || S.anns;
   if (d.drawer) S.drawer = d.drawer;
   if (d.pending) S.pendingApprovals = d.pending;
+  if (d.requests) S.requests = d.requests;
   if (d.employees) S.employees = d.employees;
   if (d.commentsOpen) S.commentsOpen = d.commentsOpen;
   S.loaded = true; S.loadError = false; S.slow = false; S.freshOnce = true;
