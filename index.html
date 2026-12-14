@@ -259,16 +259,19 @@ function gsCall(fn, args){
   });
 }
 
+let directRpc = false;   // اتأكدنا إن مفيش وسيط على نفس الدومين، بنكلم السيرفر على طول
 async function api(fn, args){
   if (isServer()) return gsCall(fn, args);
   const body = JSON.stringify({ fn: fn, args: args || [] });
   const headers = { 'Content-Type': 'text/plain;charset=utf-8' };
   let r = null;
-  try {
-    r = await fetch(API_URL, { method: 'POST', headers: headers, body: body, cache: 'no-store' });
-  } catch (e) { r = null; }
-  if (!r || !r.ok) {
-    /* مش على Cloudflare (مثلاً GitHub Pages): نكلم Apps Script مباشرة */
+  if (!directRpc) {
+    try {
+      r = await fetch(API_URL, { method: 'POST', headers: headers, body: body, cache: 'no-store' });
+    } catch (e) { r = null; }
+    if (!r || !r.ok) directRpc = true;
+  }
+  if (directRpc) {
     r = await fetch(RPC_DIRECT, { method: 'POST', headers: headers, body: body, cache: 'no-store', redirect: 'follow' });
   }
   if (!r.ok) throw new Error('http ' + r.status);
