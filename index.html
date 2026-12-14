@@ -553,7 +553,7 @@ function header(){
     && (S.clinic==='all' || a.clinicId===S.clinic)).reduce((m,a)=>Math.max(m,num(a.turn)),0);
   return `<header><div class="wrap">
     <div class="top">
-      <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0}</div></div>
+      <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0} · v27</div></div>
       <div class="hbtns">
         <button class="hbtn" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : 'تحديث'}</button>
         ${S.role === 'doctor' ? `<button class="hbtn" data-act="nav" data-id="admin" aria-label="الإدارة">⚙︎</button>` : ''}
@@ -1591,7 +1591,15 @@ async function boot(){
 window.addEventListener('online', () => { S.online = true; render(); syncNow(); });
 window.addEventListener('offline', () => { S.online = false; render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) syncNow(); });
-if (!isServer() && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if (!isServer() && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) { try { w.postMessage('skip'); } catch (e) {} } }); });
+    setTimeout(() => { if (reg.waiting) { try { reg.waiting.postMessage('skip'); } catch (e) {} } }, 1500);
+  }).catch(() => {});
+  let swr = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (swr) return; swr = true; location.reload(); });
+}
 checkSwitch();
 boot();
 })();
