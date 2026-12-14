@@ -1598,7 +1598,8 @@ if (!isServer() && 'serviceWorker' in navigator) {
     setTimeout(() => { if (reg.waiting) { try { reg.waiting.postMessage('skip'); } catch (e) {} } }, 1500);
   }).catch(() => {});
   let swr = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (swr) return; swr = true; location.reload(); });
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || swr) return; swr = true; location.reload(); });
 }
 checkSwitch();
 boot();
