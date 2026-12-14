@@ -78,7 +78,7 @@ header .clock{font-size:13px;background:rgba(255,255,255,.16);padding:6px 11px;b
 .pill.done{background:var(--ok-l);color:var(--ok)}
 .pill.cancelled{background:#eef1f4;color:#64748b}
 .pill.noshow{background:var(--bad-l);color:var(--bad)}
-.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:12px}
 .btn{padding:13px 8px;border-radius:13px;font-weight:800;font-size:14.5px;text-align:center;
   border:1.5px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--brand);color:#fff}
@@ -93,10 +93,10 @@ header .clock{font-size:13px;background:rgba(255,255,255,.16);padding:6px 11px;b
 
 /* ---------- nav ---------- */
 nav{position:fixed;bottom:0;right:0;left:0;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);
-  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--line);display:flex;flex-wrap:nowrap;
   padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:20}
-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;
-  font-size:11.5px;font-weight:700;color:var(--muted)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;border-radius:12px;
+  font-size:11.5px;font-weight:700;color:var(--muted);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden}
 nav button .i{font-size:21px;line-height:1}
 nav button.on{color:var(--brand);background:var(--brand-l)}
 
@@ -225,6 +225,10 @@ const S = {
   patResults: null,
   employees: [],
   orders: {},
+  commentsFor: {},
+  openComment: null,
+  commentsOpen: [],
+  archive: null,
   rules: [],
   patQuery: '',
   patOpen: null,
@@ -549,6 +553,7 @@ function header(){
       <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0}</div></div>
       <div class="hbtns">
         <button class="hbtn" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : 'تحديث'}</button>
+        ${S.role === 'doctor' ? `<button class="hbtn" data-act="nav" data-id="admin" aria-label="الإدارة">⚙︎</button>` : ''}
         <button class="hbtn" data-act="staffLogout">خروج</button>
       </div>
     </div>
@@ -574,9 +579,29 @@ function stats(){
   return `<div class="wrap"><div class="stats">
     ${cell(list.filter(a=>a.status!=='cancelled').length,'حجوزات')}
     ${cell(arrived,'وصلوا')}
-    ${cell(done,'اتكشفوا')}
+    ${cell(done,'تم الكشف')}
     ${cell(money(inc),'دخل اليوم')}
   </div></div>`;
+}
+function commentBlock(a){
+  const list = (S.commentsFor && S.commentsFor[a.id]) || null;
+  const open = S.openComment === a.id;
+  const last = list && list.length ? list[list.length - 1] : null;
+  const head = `<div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <button class="btn ghost" style="padding:6px 12px" data-act="toggleComment" data-id="${a.id}">💬 تعليق</button>
+      ${last ? `<span class="m">${last.role === 'doctor' ? 'الطبيب' : 'الموظف'}: ${esc(last.text.slice(0,40))}</span>` : ''}
+    </div>`;
+  if (!open) return head;
+  const items = (list || []).map(c => `<div class="item" style="padding:8px 0">
+      <div><div>${esc(c.text)}</div><div class="m">${esc(c.by)} · ${new Date(c.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</div></div>
+    </div>`).join('');
+  return head + `<div style="margin-top:8px">
+      ${items ? `<div class="list" style="margin:0 0 8px">${items}</div>` : `<div class="m">مفيش تعليقات على الحجز ده</div>`}
+      <div class="searchrow">
+        <input id="c-text-${a.id}" placeholder="${S.role === 'doctor' ? 'اكتب تعليق للموظف' : 'اكتب رد للطبيب'}" autocomplete="off">
+        <button class="btn ghost" data-act="sendComment" data-id="${a.id}">إرسال</button>
+      </div>
+    </div>`;
 }
 function apptCard(a){
   const st = ST[a.status] || ST.booked;
@@ -620,6 +645,7 @@ function apptCard(a){
       ${mv}
     </div>
     ${acts ? `<div class="acts">${acts}</div>` : ''}
+    ${commentBlock(a)}
   </div>`;
 }
 function orderQueue(list){
@@ -661,6 +687,13 @@ function viewToday(){
   }
   return header() + stats() + `<div class="wrap">
     ${ann ? `<div class="ann"><div class="t">إعلان للمرضى</div><p>${esc(ann.text)}</p></div>` : ''}
+    ${(S.role === 'staff' && (S.commentsOpen||[]).length) ? `<div class="ann" style="background:#fff7e6;border-color:#f5d08a">
+      <div class="t">تعليقات من الطبيب محتاجة رد (${S.commentsOpen.length})</div>
+      ${S.commentsOpen.map(c => `<div class="item" style="border:0;background:transparent;padding:6px 0">
+        <div style="flex:1"><div>${esc(c.text)}</div><div class="m">${esc(c.by)} · ${new Date(c.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</div></div>
+        <button class="btn ghost" style="flex:0 0 auto" data-act="toggleComment" data-id="${c.apptId}">رد</button>
+      </div>`).join('')}
+    </div>` : ''}
     <div class="section">
       <h2>قائمة النهارده <span class="cnt">${list.length}</span></h2>
       ${body}
@@ -723,9 +756,9 @@ function viewNew(){
       <div class="field"><label>التليفون</label><input id="f-phone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="off"></div>
       <div class="row">
         <div class="field"><label>النوع</label><select id="f-type"><option>كشف</option><option>إعادة</option></select></div>
-        ${(S.settings.cats || '').split(',').map(x => x.trim()).filter(Boolean).length ? `<div class="field"><label>الفئة (لو محتاجة ترتيب)</label><select id="f-cat">
+        ${activeCats().length ? `<div class="field"><label>الفئة (لو محتاجة ترتيب)</label><select id="f-cat">
         <option value="">بدون</option>
-        ${(S.settings.cats || '').split(',').map(x => x.trim()).filter(Boolean).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+        ${activeCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
       </select></div>` : ''}
       <div class="field"><label>السعر</label><input id="f-fee" inputmode="numeric" value="${fee}"><p class="hint" style="margin:6px 2px 0">السعر من الإدارة. لو غيّرته، الحجز بيتبعت للطبيب بالسعر الجديد.</p></div>
       </div>
@@ -877,6 +910,26 @@ function viewIncome(){
 }
 
 /* ---------- لوحة الإدارة ---------- */
+function activeCats(){ return String(S.settings.cats || '').split(',').map(x => x.trim()).filter(Boolean); }
+function archivedCats(){ return String(S.settings.catsArchived || '').split(',').map(x => x.trim()).filter(Boolean); }
+function archCount(){
+  const a = S.archive; if (!a) return 0;
+  return (a.clinics||[]).length + (a.employees||[]).length + (a.appts||[]).length + (a.drawer||[]).length;
+}
+function archBlock(){
+  const a = S.archive;
+  if (!a) return `<div class="empty">اضغط «تحديث الأرشيف» تشوف اللي اتحذف</div>`;
+  const groups = [['clinics','عيادات','clinic'],['employees','موظفين','employee'],['appts','حجوزات','appt'],['drawer','قيود درج','drawer']];
+  let html = '';
+  groups.forEach(([k, label, kind]) => {
+    const list = a[k] || [];
+    if (!list.length) return;
+    html += `<div class="grouphead">${label} <span class="cnt">${list.length}</span></div>`;
+    html += list.map(x => `<div class="item"><div style="flex:1">${esc(x.label)}</div>
+      <button class="btn ghost" style="flex:0 0 auto" data-act="restore" data-kind="${kind}" data-id="${x.id}">استرجاع</button></div>`).join('');
+  });
+  return html || `<div class="empty">الأرشيف فاضي</div>`;
+}
 function viewAdmin(){
   const annItems = S.anns.length ? S.anns.map(a => `<div class="item">
       <div style="min-width:0"><b style="display:block">${esc(a.text.slice(0,70))}${a.text.length>70?'…':''}</b>
@@ -892,7 +945,11 @@ function viewAdmin(){
         <div class="field"><label>التليفون</label><input id="cp-${c.id}" value="${esc(c.phone||'')}" inputmode="tel"></div>
         <div class="field"><label>سعر الكشف</label><input id="cf-${c.id}" value="${num(c.fee)}" inputmode="numeric"></div>
       </div>
-      <button class="btn ghost" data-act="saveClinic" data-id="${c.id}">حفظ التعديل</button>
+      <div class="row" style="gap:8px">
+        <button class="btn ghost" style="flex:1" data-act="saveClinic" data-id="${c.id}">حفظ التعديل</button>
+        <button class="btn bad" style="flex:0 0 auto" data-act="archiveClinic" data-id="${c.id}">حذف</button>
+      </div>
+      <p class="hint" style="margin:8px 2px 0">الحذف بينقل العيادة للأرشيف — بتختفي من الشاشات وكل حجوزاتها وفلوسها بتفضل زي ما هي، وتقدر ترجعها من الأرشيف تحت.</p>
     </div>`).join('');
 
   return header() + `<div class="wrap">
@@ -932,16 +989,29 @@ function viewAdmin(){
       <p class="hint">توكن البوت مش بيتحفظ جوه التطبيق، مكانه على السيرفر بس.</p>
     </div></div>
 
+    <div class="section"><h2>الفئات</h2><div class="card">
+      <div class="list">${activeCats().map(c => `<div class="item"><div style="flex:1">${esc(c)}</div>
+        <button class="btn ghost" style="flex:0 0 auto" data-act="archiveCat" data-id="${esc(c)}">أرشفة</button></div>`).join('') || `<div class="empty">مفيش فئات — أضف واحدة تحت</div>`}</div>
+      <div class="field" style="margin-top:10px"><label>فئة جديدة</label>
+        <div class="searchrow"><input id="nc-cat" placeholder="اسم الفئة"><button class="btn ghost" data-act="addCat">إضافة</button></div>
+      </div>
+      ${archivedCats().length ? `<div class="grouphead">فئات مؤرشفة <span class="cnt">${archivedCats().length}</span></div>
+        ${archivedCats().map(c => `<div class="item"><div style="flex:1">${esc(c)}</div>
+          <button class="btn ghost" style="flex:0 0 auto" data-act="restoreCat" data-id="${esc(c)}">استرجاع</button></div>`).join('')}` : ''}
+      <p class="hint">الفئة المؤرشفة بتفضل ظاهرة على الزيارات القديمة، وبس بتقف عن إنها تتاخد في حجز جديد.</p>
+    </div></div>
+
     <div class="section"><h2>ترتيب الطابور</h2><div class="card">
-      <div class="field"><label>الفئات (بينهم فاصلة)</label><input id="s-cats" value="${esc(S.settings.cats||'حديثي ولادة, أطفال')}"></div>
       ${(Array.isArray(S.rules)?S.rules:[]).map((r,i)=>`<div class="row" style="gap:8px;align-items:flex-end">
-        <div class="field" style="flex:2"><label>الفئة</label><input id="r-cat-${i}" value="${esc(r.cat||'')}"></div>
+        <div class="field" style="flex:2"><label>الفئة</label><select id="r-cat-${i}">
+          ${activeCats().map(c => `<option value="${esc(c)}" ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}
+        </select></div>
         <div class="field" style="flex:1"><label>العدد</label><input id="r-n-${i}" inputmode="numeric" value="${num(r.n)||1}"></div>
         <button class="btn bad" style="flex:0 0 auto;margin-bottom:2px" data-act="delRule" data-id="${i}">حذف</button>
       </div>`).join('')}
       <button class="btn ghost wide" data-act="addRule">أضف قاعدة</button>
       <button class="btn pri wide" data-act="saveOrderRules">حفظ الترتيب</button>
-      <p class="hint">القواعد بتمشي بالترتيب اللي فوق، وبعدها اللي وصل قبل اللي ما وصلش. الموظف والطبيب الاتنين يقدروا يغيّروا ترتيب النهارده بالأسهم في شاشة اليوم، وكل تغيير بيتسجل باسم اللي عمله.</p>
+      <p class="hint">القواعد بتمشي بالتبادل بالترتيب اللي فوق، وبعدها اللي وصل قبل اللي ما وصلش. أي تغيير في القواعد بيمشي من التذكرة الجاية — ترتيب النهارده بيتثبّت زي ما هو، فاللي اتقاله «دورك ٣» مش بيتحرك.</p>
     </div></div>
 
     <div class="section"><h2>الموظفين <span class="cnt">${(S.employees||[]).length}</span></h2>
@@ -956,7 +1026,8 @@ function viewAdmin(){
         </div>
         <div class="row" style="gap:8px">
           <button class="btn ghost" style="flex:1" data-act="saveEmployee" data-id="${e.id}">حفظ</button>
-          <button class="btn ${e.active?'bad':'ok'}" style="flex:1" data-act="toggleEmployee" data-id="${e.id}">${e.active?'إيقاف':'تفعيل'}</button>
+          <button class="btn ${e.active?'ghost':'ok'}" style="flex:1" data-act="toggleEmployee" data-id="${e.id}">${e.active?'إيقاف':'تفعيل'}</button>
+          <button class="btn bad" style="flex:0 0 auto" data-act="archiveEmployee" data-id="${e.id}">حذف</button>
         </div>
         <p class="hint" style="margin:8px 2px 0">${e.active?'شغال':'متوقف — التطبيق بيتقفل عليه'}</p>
       </div>`).join('') || `<div class="card empty">مفيش موظفين مسجلين</div>`}
@@ -973,6 +1044,12 @@ function viewAdmin(){
         <p class="hint" style="margin:8px 2px 0">كل موظف بيدخل بكوده، وكل حركة بتتسجل باسمه. الإيقاف بيقفل التطبيق عليه فورًا، ومش بيمسح أي حجز أو فلوس من سجله.</p>
       </div>
     </div>
+
+    <div class="section"><h2>الأرشيف <span class="cnt">${archCount()}</span></h2><div class="card">
+      ${archBlock()}
+      <button class="btn ghost wide" data-act="loadArchive">تحديث الأرشيف</button>
+      <p class="hint" style="margin:8px 2px 0">كل حاجة اتحذفت بتفضل هنا وتقدر ترجعها بضغطة، بحجوزاتها وفلوسها.</p>
+    </div></div>
 
     <div class="section"><h2>الجهاز</h2><div class="card">
       <p class="hint" style="margin:0 0 12px">الدخول بيفضل مفتوح على الجهاز ده لحد ما تقفل الجلسة.</p>
@@ -1021,7 +1098,7 @@ const ICO = {
 };
 function nav(){
   const items = S.role === 'doctor'
-    ? [['today','اليوم'],['patients','المرضى'],['approve','الموافقات'],['income','الدرج'],['admin','الإدارة']]
+    ? [['today','اليوم'],['patients','المرضى'],['approve','الموافقات'],['income','الدرج']]
     : [['today','اليوم'],['new','حجز جديد'],['patients','المرضى'],['income','الدرج']];
   return `<nav>${items.map(([id,label]) =>
     `<button class="${S.view===id?'on':''}" data-act="nav" data-id="${id}"><span class="i">${ICO[id] || ''}</span>${label}</button>`).join('')}</nav>`;
@@ -1078,8 +1155,18 @@ function render(){
              : S.view === 'approve' ? viewApprovals()
              : S.view === 'admin' ? viewAdmin() : viewToday();
   app.innerHTML = body + nav();
+  fitBottom();
   restoreInputs(keep);
 }
+/* مساحة تحت الصفحة = طول البار الحقيقي، فأي كارت أو أزرار مش هيتغطى */
+function fitBottom(){
+  try{
+    const n = document.querySelector('nav');
+    const h = n ? Math.round(n.getBoundingClientRect().height) : 0;
+    document.body.style.paddingBottom = (h + 18) + 'px';
+  }catch(e){}
+}
+window.addEventListener('resize', fitBottom);
 let toastTimer = null;
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -1172,6 +1259,52 @@ const ACTIONS = {
       render();
     } catch (e) { toast('محتاج نت'); }
   },
+  archiveClinic(id){ const c = (S.clinics||[]).find(x => x.id === id); return ACTIONS.archiveItem('clinic', id, c ? c.name : 'العيادة'); },
+  archiveEmployee(id){ const e = (S.employees||[]).find(x => x.id === id); return ACTIONS.archiveItem('employee', id, e ? e.name : 'الموظف'); },
+  async archiveItem(kind, id, label){
+    try {
+      const r = await api('archive', [S.sess, kind, id, false]);
+      if (!r || !r.ok) { toast('مش قادر أحذف'); return; }
+      if (kind === 'clinic') S.clinics = (S.clinics||[]).filter(c => c.id !== id);
+      if (kind === 'employee') S.employees = (S.employees||[]).filter(e => e.id !== id);
+      toast((label||'') + ' اتنقل للأرشيف — تقدر ترجعه من هنا');
+      await ACTIONS.loadArchive();
+      render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async restore(kind, id){
+    try {
+      const r = await api('archive', [S.sess, kind, id, true]);
+      if (!r || !r.ok) { toast('مش قادر أرجّع'); return; }
+      toast('رجع تاني');
+      await ACTIONS.loadArchive();
+      await refresh(true);
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async loadArchive(){
+    try {
+      const r = await api('archiveList', [S.sess]);
+      if (r && r.ok) { S.archive = r.archived; render(); }
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async saveCats(active, archived, msg){
+    S.settings.cats = active.join(', ');
+    S.settings.catsArchived = archived.join(', ');
+    try {
+      const r = await api('saveSettings', [S.sess, S.settings]);
+      if (!r || !r.ok) { toast('مش قادر أحفظ'); return; }
+      toast(msg || 'اتحفظ'); render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  addCat(){
+    const v = ($('#nc-cat') ? $('#nc-cat').value : '').trim();
+    if (!v) { toast('اكتب اسم الفئة'); return; }
+    const active = activeCats();
+    if (active.indexOf(v) >= 0) { toast('الفئة موجودة'); return; }
+    ACTIONS.saveCats(active.concat([v]), archivedCats(), 'اتضافت الفئة');
+  },
+  archiveCat(name){ ACTIONS.saveCats(activeCats().filter(c => c !== name), archivedCats().concat([name]), 'الفئة اتأرشفت'); },
+  restoreCat(name){ ACTIONS.saveCats(activeCats().concat([name]), archivedCats().filter(c => c !== name), 'الفئة رجعت'); },
   addRule(){ S.rules = (Array.isArray(S.rules)?S.rules:[]).concat([{ cat: '', n: 1 }]); render(); },
   delRule(i){ S.rules = (Array.isArray(S.rules)?S.rules:[]).filter((_, k) => k !== Number(i)); render(); },
   async saveOrderRules(){
@@ -1179,14 +1312,34 @@ const ACTIONS = {
       cat: ($('#r-cat-' + i) ? $('#r-cat-' + i).value : r.cat || '').trim(),
       n: num($('#r-n-' + i) ? $('#r-n-' + i).value : r.n) || 1
     })).filter(r => r.cat);
-    const cats = ($('#s-cats') ? $('#s-cats').value : '').trim();
     S.rules = rules;
-    S.settings.cats = cats;
     S.settings.orderRules = JSON.stringify(rules);
     try {
       const r = await api('saveSettings', [S.sess, S.settings]);
       if (!r || !r.ok) { toast(r && r.error === 'unauthorised' ? 'مش من صلاحيتك' : 'مش قادر أحفظ'); return; }
-      toast('اتحفظ الترتيب'); render();
+      toast(r.note || 'اتحفظ الترتيب'); render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async toggleComment(id){
+    if (S.openComment === id) { S.openComment = null; render(); return; }
+    S.openComment = id; render();
+    try {
+      const r = await api('comments', [S.sess, id]);
+      if (r && r.ok) { S.commentsFor = S.commentsFor || {}; S.commentsFor[id] = r.comments || []; render(); }
+    } catch (e) {}
+  },
+  async sendComment(id){
+    const el = $('#c-text-' + id);
+    const text = el ? el.value.trim() : '';
+    if (!text) { toast('اكتب التعليق'); return; }
+    try {
+      const r = await api('addComment', [S.sess, id, text]);
+      if (!r || !r.ok) { toast('مش قادر أرسل'); return; }
+      const rr = await api('comments', [S.sess, id]);
+      S.commentsFor = S.commentsFor || {};
+      S.commentsFor[id] = (rr && rr.ok) ? (rr.comments || []) : [];
+      S.commentsOpen = (S.commentsOpen || []).filter(x => String(x.apptId) !== String(id));
+      toast('اتبعت'); render();
     } catch (e) { toast('محتاج نت'); }
   },
   async moveItem(id, dir){
@@ -1376,6 +1529,7 @@ function applyData(d){
   if (d.drawer) S.drawer = d.drawer;
   if (d.pending) S.pendingApprovals = d.pending;
   if (d.employees) S.employees = d.employees;
+  if (d.commentsOpen) S.commentsOpen = d.commentsOpen;
   S.loaded = true; S.loadError = false;
   Store.save();
   return true;
