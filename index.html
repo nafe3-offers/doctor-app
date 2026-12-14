@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حجوزات العيادة">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>حجوزات العيادة</title>
+<style>
+:root{
+  --bg:#f3f5f7; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e4e9ef;
+  --brand:#0f766e; --brand-d:#115e59; --brand-l:#e6f4f2;
+  --ok:#15803d; --ok-l:#e8f5ec; --warn:#b45309; --warn-l:#fdf3e3;
+  --bad:#b91c1c; --bad-l:#fdecec; --info:#1d4ed8; --info-l:#eaefff;
+  --r:18px; --shadow:0 1px 2px rgba(15,23,42,.05),0 10px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:16px;line-height:1.65;padding-bottom:92px}
+.wrap{max-width:600px;margin:0 auto;padding:0 14px}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.2px}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink);width:100%;
+  background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+label{display:block;font-size:14px;font-weight:700;color:var(--muted);margin:0 2px 6px}
+.field{margin-bottom:14px}
+
+/* ---------- header ---------- */
+header{background:linear-gradient(180deg,#0f766e,#0d6a63);color:#fff;padding:16px 0 18px;
+  border-radius:0 0 26px 26px;box-shadow:0 6px 18px rgba(15,118,110,.18)}
+header .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+header h1{font-size:23px;line-height:1.3}
+header .sub{font-size:13px;opacity:.85;margin-top:2px}
+header .clock{font-size:13px;background:rgba(255,255,255,.16);padding:6px 11px;border-radius:999px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:2px;scrollbar-width:none;padding-inline:2px 14px}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.22);
+  color:#fff;padding:9px 15px;border-radius:999px;font-size:14px;font-weight:700}
+.chip.on{background:#fff;color:var(--brand-d);border-color:#fff}
+
+.hbtns{display:flex;gap:8px;flex:0 0 auto}
+.hbtn{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.28);color:#fff;
+  padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:800;min-width:64px}
+.hbtn:disabled{opacity:.6}
+
+.statusbar{margin-top:10px;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800;text-align:center}
+.statusbar.off{background:rgba(255,255,255,.18);color:#fff}
+.statusbar.pend{background:#fde68a;color:#92400e}
+
+/* ---------- numbers ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:-14px 0 0;position:relative;z-index:2}
+.stat{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:20px;line-height:1.2}
+.stat span{font-size:11.5px;color:var(--muted);font-weight:700}
+
+/* ---------- cards ---------- */
+.section{margin-top:22px}
+.section h2{font-size:17px;display:flex;align-items:center;justify-content:space-between}
+.section h2 .cnt{font-size:13px;font-weight:700;color:var(--muted);background:#e9eef3;padding:3px 10px;border-radius:999px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);margin-top:10px}
+.appt{display:grid;grid-template-columns:64px 1fr;gap:12px}
+.time{background:var(--brand-l);color:var(--brand-d);border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:8px 4px;font-weight:800}
+.time b{font-size:16px;line-height:1.15}
+.time span{font-size:11px;font-weight:700;opacity:.8}
+.who{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.who b{font-size:17px}
+.phone{font-size:13.5px;color:var(--muted);direction:ltr;text-align:right;display:inline-block}
+.pill{font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.pill.booked{background:var(--info-l);color:var(--info)}
+.pill.arrived{background:var(--warn-l);color:var(--warn)}
+.pill.done{background:var(--ok-l);color:var(--ok)}
+.pill.cancelled{background:#eef1f4;color:#64748b}
+.pill.noshow{background:var(--bad-l);color:var(--bad)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.btn{padding:13px 8px;border-radius:13px;font-weight:800;font-size:14.5px;text-align:center;
+  border:1.5px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--brand);color:#fff}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.ok{background:var(--ok-l);color:var(--ok);border-color:#cfe9d8}
+.btn.bad{background:var(--bad-l);color:var(--bad);border-color:#f6d5d5}
+.btn.warn{background:var(--warn-l);color:var(--warn);border-color:#f3e0c2}
+.btn.wide{width:100%;padding:16px;font-size:16.5px;border-radius:15px}
+.btn:disabled{opacity:.45}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;font-size:14.5px}
+.empty .ico{font-size:30px;display:block;margin-bottom:6px;opacity:.7}
+
+/* ---------- nav ---------- */
+nav{position:fixed;bottom:0;right:0;left:0;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:20}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;
+  font-size:11.5px;font-weight:700;color:var(--muted)}
+nav button .i{font-size:21px;line-height:1}
+nav button.on{color:var(--brand);background:var(--brand-l)}
+
+
+/* ---------- locked ---------- */
+body.locked{padding-bottom:0;background:#0b0f14}
+body.locked nav{display:none}
+.lockwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px;
+  background:#0b0f14;color:#e8edf3;text-align:center;direction:rtl}
+.lockcard{max-width:420px}
+.lockico{width:72px;height:72px;margin:0 auto 22px;border-radius:50%;background:#1b232e;
+  display:flex;align-items:center;justify-content:center;font-size:34px}
+.lockcard h1{font-size:26px;margin:0 0 12px;color:#fff}
+.lockcard p{font-size:15.5px;line-height:1.85;margin:0 0 10px;color:#9aa7b6}
+.lockcard .lockfoot{font-size:14px;color:#7f8d9d;margin-top:16px}
+.lockcard .btn{margin-top:18px;background:#1b232e;border-color:#26333f;color:#c6d2de;padding:14px 26px;width:auto;margin-inline:auto}
+
+/* ---------- misc ---------- */
+.ann{background:#fff7e6;border:1.5px solid #f6e0b5;border-radius:16px;padding:13px 15px;margin-top:12px}
+.ann .t{font-size:12px;font-weight:800;color:var(--warn);margin-bottom:4px}
+.ann p{margin:0;font-size:15px;line-height:1.7}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-top:10px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .m{font-size:13px;color:var(--muted)}
+.big{font-size:34px;font-weight:800;letter-spacing:-1px;display:flex;align-items:baseline;justify-content:center;gap:7px;direction:ltr}
+.big span{font-size:16px;font-weight:700;color:var(--muted);letter-spacing:0}
+.grouphead{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--muted);margin:18px 4px 2px}
+.grouphead .cnt{font-size:12px;background:#e9eef3;padding:2px 9px;border-radius:999px}
+nav button .i svg{width:22px;height:22px}
+.lockico svg{width:32px;height:32px}
+.toast{position:fixed;bottom:104px;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;
+  padding:11px 18px;border-radius:12px;font-size:14px;font-weight:700;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateX(50%) translateY(-4px)}
+.bar{height:9px;background:#e9eef3;border-radius:99px;overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.hint{font-size:13px;color:var(--muted);margin:6px 2px 0}
+.seg{display:flex;background:#e9eef3;border-radius:13px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;padding:10px;border-radius:10px;font-weight:800;font-size:14px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.searchrow{display:flex;gap:8px}
+.searchrow input{flex:1}
+.patitem{cursor:pointer}
+.patitem:active{background:#eef4f3}
+.spin{width:34px;height:34px;margin:0 auto 14px;border-radius:50%;border:3px solid #dbe3ea;border-top-color:var(--brand);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+
+(function(){
+'use strict';
+
+/* ============================================================
+   الإعدادات: المكان الوحيد اللي بيتغير لما التطبيق ينتقل
+   ============================================================ */
+const CFG = {
+  statusUrl: 'https://site-control-5rz.pages.dev/api/status?site=doctor-app',
+  appUrl: '',                 // يتكتب بعد أول نشر
+  storageKey: 'docapp:data:v1'
+};
+
+const ST = {
+  booked:   { t:'محجوز',    c:'booked'   },
+  arrived:  { t:'وصل',      c:'arrived'  },
+  done:     { t:'تم الكشف', c:'done'     },
+  cancelled:{ t:'ملغي',     c:'cancelled'},
+  noshow:   { t:'لم يحضر',  c:'noshow'   },
+  pending:  { t:'بانتظار الموافقة', c:'pending' },
+  rejected: { t:'مرفوض',    c:'cancelled' }
+};
+const WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+/* ---------- helpers ---------- */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const dayAdd = (n) => { const d = new Date(); d.setDate(d.getDate()+n); return ymd(d); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number(String(v == null ? 0 : v).replace(/[^\d.-]/g,'')) || 0;
+const money = v => Math.round(num(v)).toLocaleString('en-US');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const $ = s => document.querySelector(s);
+
+function longDate(iso){
+  const d = new Date(iso + 'T00:00:00');
+  return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
+
+function shortDate(iso){
+  const d = new Date(iso + 'T00:00:00');
+  return d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
+
+/* ---------- الحالة ---------- */
+const S = {
+  view: 'today',
+  clinic: 'all',
+  seg: 'day',
+  settings: { appName:'عيادة الدكتور', phone:'', adminPass:'1234', nextTurnFrom:1 },
+  clinics: [],
+  appts: [],
+  anns: [],
+  admin: false,
+  role: '',                     // '' | 'staff' | 'doctor'
+  busy: false,
+  sess: null,                   // جلسة الموظف
+  publicInfo: { appName:'', announcement:'', clinics:[], currentTurn:0 },
+  lastTurn: null,
+  loaded: false,      // البيانات جت من السيرفر؟
+  loadError: false,   // فشل التحميل؟
+  locked: null,        // null | 'off' | 'maintenance'
+  booking: null,
+  device: '',        // معرّف ثابت للجهاز (بيتحفظ في المتصفح)
+  pending: 0,        // عمليات في انتظار المزامنة
+  cachedAt: null,    // وقت آخر تحديث ناجح
+  online: true,
+  drawer: { entries: [], balance: 0, pending: [] },
+  patResults: null,
+  employees: [],
+  patQuery: '',
+  patOpen: null,
+  pickedPatient: null
+};
+/* ============================================================
+   طبقة البيانات: API على نفس الدومين + كاش أوفلاين + صندوق صادر
+   ============================================================ */
+const API_URL = '/api';
+/* نفس السيرفر بس من غير وسيط: بنستخدمه لما الصفحة مش مستضافة على Cloudflare */
+const RPC_DIRECT = 'https://script.google.com/macros/s/AKfycbyoQxLPu8sQzap92XKTiiH8jNqouPzVzm49n9n3Sc0M-8YBOTpbl0qBp9upc3PQwyMo1w/exec?rpc=1';
+
+/* نفس الملف بيشتغل على الاستضافة الجديدة وعلى Apps Script:
+   لو google.script.run موجود نستخدمه، وإلا نكلم /api بتاع نفس الدومين. */
+function isServer(){ return !!(window.google && window.google.script && window.google.script.run); }
+
+/* معرّف جهاز ثابت: بيتولد مرة واحدة ويفضل في المتصفح، والسيرفر بيستخدمه عشان يرجع نفس البلوك */
+function deviceId(){
+  try {
+    var d = localStorage.getItem('docapp:device');
+    if (!d) { d = uid(); localStorage.setItem('docapp:device', d); }
+    return d;
+  } catch (e) { return uid(); }
+}
+
+function gsCall(fn, args){
+  return new Promise((res) => {
+    try {
+      const runner = google.script.run
+        .withSuccessHandler(res)
+        .withFailureHandler(err => res({ ok:false, error: String((err && err.message) || err) }));
+      runner[fn].apply(runner, args || []);
+    } catch (e) { res({ ok:false, error: String(e) }); }
+  });
+}
+
+async function api(fn, args){
+  if (isServer()) return gsCall(fn, args);
+  const body = JSON.stringify({ fn: fn, args: args || [] });
+  const headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+  let r = null;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: headers, body: body, cache: 'no-store' });
+  } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    /* مش على Cloudflare (مثلاً GitHub Pages): نكلم Apps Script مباشرة */
+    r = await fetch(RPC_DIRECT, { method: 'POST', headers: headers, body: body, cache: 'no-store', redirect: 'follow' });
+  }
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+
+/* ---------- IndexedDB بسيط: مخزن واحد key/value ---------- */
+const IDB = {
+  db: null,
+  open(){
+    return new Promise((res, rej) => {
+      if (this.db) return res(this.db);
+      const q = indexedDB.open('doctorapp', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => { this.db = q.result; res(this.db); };
+      q.onerror = () => rej(q.error);
+    });
+  },
+  async get(k){ try { const db = await this.open();
+    return await new Promise(res => { const t = db.transaction('kv','readonly').objectStore('kv').get(k);
+      t.onsuccess = () => res(t.result); t.onerror = () => res(null); });
+  } catch(e){ return null; } },
+  async set(k,v){ try { const db = await this.open();
+    return await new Promise(res => { const t = db.transaction('kv','readwrite').objectStore('kv').put(v,k);
+      t.onsuccess = () => res(true); t.onerror = () => res(false); });
+  } catch(e){ return false; } }
+};
+
+const Store = {
+  load(){
+    try{
+      const raw = localStorage.getItem(CFG.storageKey);
+      if (raw) { const d = JSON.parse(raw); Object.assign(S, {settings:d.settings, clinics:d.clinics, appts:d.appts, anns:d.anns}); S.loaded = true; }
+    }catch(e){}
+  },
+  save(){
+    try{
+      localStorage.setItem(CFG.storageKey, JSON.stringify({
+        settings:S.settings, clinics:S.clinics, appts:S.appts, anns:S.anns }));
+    }catch(e){}
+  }
+};
+
+/* ---------- الكاش والطابور ---------- */
+const Off = {
+  cacheKey(){ return 'cache:' + (S.role || 'public'); },
+  async saveCache(){
+    await IDB.set(this.cacheKey(), { at: Date.now(), role: S.role,
+      settings: S.settings, clinics: S.clinics, appts: S.appts, anns: S.anns,
+      publicInfo: S.publicInfo });
+  },
+  async loadCache(role){
+    const d = await IDB.get('cache:' + (role || 'public'));
+    if (!d) return null;
+    if (d.role === 'staff' || d.role === 'doctor') {
+      S.settings = d.settings || S.settings;
+      S.clinics = d.clinics || S.clinics;
+      S.appts = d.appts || S.appts;
+      S.anns = d.anns || S.anns;
+      S.role = d.role; S.loaded = true; S.cachedAt = d.at;
+    } else if (d.publicInfo) {
+      S.publicInfo = d.publicInfo; S.cachedAt = d.at;
+    }
+    return d;
+  },
+  async outbox(){ return (await IDB.get('outbox')) || []; },
+  async push(op){ const q = await this.outbox(); q.push(op); await IDB.set('outbox', q); S.pending = q.length; },
+  async clear(){ await IDB.set('outbox', []); S.pending = 0; },
+  async blocks(){ return (await IDB.get('blocks')) || {}; },
+  async setBlock(k, v){ const b = await this.blocks(); b[k] = v; await IDB.set('blocks', b); },
+  async getBlock(k){ const b = await this.blocks(); return b[k] || null; }
+};
+
+/* ---------- بلوكات الأدوار ---------- */
+const blockLocks = {};
+async function ensureBlock(clinicId, date){
+  const key = clinicId + '|' + date;
+  const cur = await Off.getBlock(key);
+  if (cur && cur.next <= cur.to) return cur;
+  if (!navigator.onLine || !S.sess) return cur;
+  /* نداء واحد بس في الوقت الواحد لكل عيادة/يوم — من غير كده بنحجز بلوكين ونضيّع الأول */
+  if (blockLocks[key]) return blockLocks[key];
+  blockLocks[key] = (async () => {
+    try {
+      const again = await Off.getBlock(key);
+      if (again && again.next <= again.to) return again;
+      const r = await api('allocateBlock', [S.sess, clinicId, date, 10, S.device || deviceId()]);
+      if (r && r.ok) {
+        const now = await Off.getBlock(key);
+        if (now && now.next <= now.to) return now;   // حد تاني حجز في نفس اللحظة
+        const b = { from: r.from, to: r.to, next: (Number(r.next) || r.from), blockId: r.blockId };
+        await Off.setBlock(key, b);
+        return b;
+      }
+    } catch(e){}
+    finally { delete blockLocks[key]; }
+    return cur;
+  })();
+  return blockLocks[key];
+}
+async function takeTurn(clinicId, date){
+  const key = clinicId + '|' + date;
+  let b = await Off.getBlock(key);
+  if (!b || b.next > b.to) b = await ensureBlock(clinicId, date);
+  if (!b || b.next > b.to) return null;
+  const turn = b.next;
+  b.next = b.next + 1;
+  await Off.setBlock(key, b);
+  return turn;
+}
+
+/* ---------- المزامنة ---------- */
+let syncing = false;
+async function syncNow(){
+  if (syncing || !navigator.onLine) return;
+  const q = await Off.outbox();
+  if (!q.length) { S.pending = 0; render(); return; }
+  syncing = true;
+  const left = [];
+  for (const op of q) {
+    try {
+      const res = await api(op.fn, [S.sess].concat(op.args || []));
+      if (!res || res.ok === false) { left.push(op); if (res && res.error === 'unauthorised') break; }
+    } catch(e) { left.push(op); break; }
+  }
+  await IDB.set('outbox', left);
+  S.pending = left.length;
+  syncing = false;
+  if (!left.length) { toast('تمت المزامنة'); refresh(true); }
+  render();
+}
+async function enqueue(fn, args){
+  await Off.push({ id: uid(), fn: fn, args: args, at: Date.now() });
+  render();
+  if (navigator.onLine) syncNow();
+}
+
+async function callStatus(fn, args, okMsg){
+  try {
+    const r = await api(fn, args);
+    if (!r || !r.ok) { toast(r && r.error === 'unauthorised' ? 'مش من صلاحيتك' : 'مش قادر أتمم'); return; }
+    toast(okMsg);
+    await refresh(true);
+  } catch (e) { toast('محتاج نت'); }
+}
+
+/* ---------- تحميل البيانات من السيرفر ---------- */
+async function refresh(force){
+  if (!navigator.onLine) { S.online = false; render(); return false; }
+  S.online = true;
+  if (S.sess) {
+    let d = null;
+    try { d = await api('boot', [S.sess]); }
+    catch (e) { S.loadError = true; render(); return false; }
+    if (d && d.ok) {
+      if (!applyData(d)) { S.loadError = true; render(); return false; }
+      if (!S.publicInfo.appName) {
+        try { const p = await api('publicBoot', []); if (p && p.ok) applyPublic(p); } catch (e) {}
+      }
+      S.cachedAt = Date.now();
+      await Off.saveCache();
+      render();
+      return true;
+    }
+    if (d && d.error === 'locked') {
+      S.sess = null; S.role = '';
+      try { localStorage.removeItem('docapp:sess'); } catch (e) {}
+      S.locked = 'off'; render(); return false;
+    }
+    if (d && d.error === 'unauthorised') {
+      S.sess = null; S.role = ''; S.view = 'today';
+      try { localStorage.removeItem('docapp:sess'); } catch (e) {}
+      render();
+      return false;
+    }
+    S.loadError = true; render(); return false;
+  }
+  let p = null;
+  try { p = await api('publicBoot', []); }
+  catch (e) { S.loadError = true; render(); return false; }
+  if (p && p.ok) {
+    applyPublic(p);
+    S.cachedAt = Date.now();
+    await Off.saveCache();
+    render();
+    return true;
+  }
+  S.loadError = true; render(); return false;
+}
+
+/* ---------- قراءات مشتقة ---------- *//* ---------- قراءات مشتقة ---------- */
+const clinics = () => S.clinics.filter(c => c.active !== false);
+const clinicById = id => S.clinics.find(c => c.id === id) || { name:'—', fee:0 };
+const apptsOf = (date, clinic) => S.appts
+  .filter(a => a.date === date && (clinic === 'all' || a.clinicId === clinic))
+  .sort((a,b) => a.turn - b.turn);
+const activeAnn = () => S.anns.find(a => a.active && (!a.until || a.until >= today()));
+const nextTurn = (clinicId, date) => {
+  const list = S.appts.filter(a => a.clinicId === clinicId && a.date === date && a.status !== 'cancelled');
+  return list.reduce((m,a) => Math.max(m, num(a.turn)), 0) + 1;
+};
+function incomeFor(from, to, clinic){
+  return S.appts
+    .filter(a => a.status === 'done' && a.date >= from && a.date <= to && (clinic === 'all' || a.clinicId === clinic))
+    .reduce((s,a) => s + num(a.fee), 0);
+}
+
+/* ============================================================
+   قفل التطبيق (لوحة التحكم)
+   ============================================================ */
+function applyLock(state){
+  if (state === 'off' || state === 'maintenance') {
+    if (S.locked !== state) { S.locked = state; render(); }
+    return;
+  }
+  if (S.locked) { S.locked = null; render(); }
+}
+function checkSwitch(){
+  if (isServer()) {
+    gsCall('switchState', []).then(d => { if (d && typeof d.state === 'string') applyLock(d.state); });
+    return;
+  }
+  if (!CFG.statusUrl) return;
+  let ctl = null, timer = null;
+  try {
+    ctl = new AbortController();
+    timer = setTimeout(() => ctl.abort(), 5000);
+    fetch(CFG.statusUrl, { method:'GET', cache:'no-store', signal:ctl.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        clearTimeout(timer);
+        if (!d || typeof d.state !== 'string') return;   // رد غير مفهوم = سيب التطبيق شغال
+        applyLock(d.state);
+      })
+      .catch(() => { clearTimeout(timer); });            // الشبكة قطعت = سيب التطبيق شغال
+  } catch (e) { if (timer) clearTimeout(timer); }
+}
+function renderLocked(){
+  const maint = S.locked === 'maintenance';
+  return `
+  <div class="lockwrap">
+    <div class="lockcard">
+      <div class="lockico">${maint ? ICO.tool : ICO.lock}</div>
+      <h1>${maint ? 'التطبيق تحت الصيانة' : 'تم قفل هذا التطبيق'}</h1>
+      <p>${maint
+        ? 'بنعمل تحديث على التطبيق دلوقتي. المواعيد والدخل محفوظين ومش هيتأثروا، والدخول هيرجع لوحده أول ما الصيانة تخلص.'
+        : 'التطبيق متوقف مؤقتاً. المواعيد والدخل محفوظين ومش هيتأثروا، والدخول هيرجع لوحده أول ما يتفتح تاني.'}</p>
+      <p class="lockfoot">لو محتاج حاجة، كلّم العيادة${S.settings.phone ? ' على <b dir="ltr">' + esc(S.settings.phone) + '</b>' : ''}.</p>
+      <button class="btn ghost" data-act="recheck">إعادة المحاولة</button>
+    </div>
+  </div>`;
+}
+
+
+/* ============================================================
+   الواجهة
+   ============================================================ */
+function clinicChips(){
+  const all = `<button class="chip ${S.clinic==='all'?'on':''}" data-act="clinic" data-id="all">كل العيادات</button>`;
+  return all + clinics().map(c =>
+    `<button class="chip ${S.clinic===c.id?'on':''}" data-act="clinic" data-id="${c.id}">${esc(c.name)}</button>`).join('');
+}
+function header(){
+  const last = S.appts.filter(a => a.date === today()
+    && ['cancelled','pending','rejected'].indexOf(String(a.status)) === -1
+    && (S.clinic==='all' || a.clinicId===S.clinic)).reduce((m,a)=>Math.max(m,num(a.turn)),0);
+  return `<header><div class="wrap">
+    <div class="top">
+      <div><h1>${esc(S.settings.appName)}</h1><div class="sub">${longDate(today())} · آخر دور ${last || 0}</div></div>
+      <div class="hbtns">
+        <button class="hbtn" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : 'تحديث'}</button>
+        <button class="hbtn" data-act="staffLogout">خروج</button>
+      </div>
+    </div>
+    <div class="chips">${clinicChips()}</div>
+    ${statusBar()}
+  </div></header>`;
+}
+function statusBar(){
+  const offline = !navigator.onLine;
+  if (!offline && !S.pending) return '';
+  const bits = [];
+  if (offline) bits.push('بدون اتصال');
+  if (S.pending) bits.push(S.pending + ' عملية في انتظار المزامنة');
+  if (S.cachedAt) bits.push('آخر تحديث ' + new Date(S.cachedAt).toLocaleTimeString('ar-EG', {hour:'2-digit',minute:'2-digit'}));
+  return `<div class="statusbar ${offline ? 'off' : 'pend'}">${bits.join(' · ')}</div>`;
+}
+function stats(){
+  const list = apptsOf(today(), S.clinic).filter(a => String(a.status) !== 'rejected');
+  const arrived = list.filter(a => a.status === 'arrived').length;
+  const done = list.filter(a => a.status === 'done').length;
+  const inc = list.filter(a => a.status === 'done').reduce((s,a)=>s+num(a.fee),0);
+  const cell = (b,t) => `<div class="stat"><b>${b}</b><span>${t}</span></div>`;
+  return `<div class="wrap"><div class="stats">
+    ${cell(list.filter(a=>a.status!=='cancelled').length,'حجوزات')}
+    ${cell(arrived,'وصلوا')}
+    ${cell(done,'اتكشفوا')}
+    ${cell(money(inc),'دخل اليوم')}
+  </div></div>`;
+}
+function apptCard(a){
+  const st = ST[a.status] || ST.booked;
+  const c = clinicById(a.clinicId);
+  const isDoc = S.role === 'doctor';
+  let acts = '';
+  if (String(a.status) === 'pending') {
+    acts = isDoc
+      ? `<button class="btn ok" data-act="approveBooking" data-id="${a.id}">موافقة</button>
+         <button class="btn bad" data-act="rejectBooking" data-id="${a.id}">رفض</button>`
+      : `<span class="hint">بانتظار موافقة الطبيب</span>`;
+  } else if (String(a.status) === 'cancelled') {
+    acts = isDoc ? `<button class="btn ok" data-act="reopen" data-id="${a.id}">إرجاع الحجز</button>` : '';
+  } else if (String(a.status) === 'done') {
+    acts = `<button class="btn ghost" data-act="arrived" data-id="${a.id}">رجوع لـ«وصل»</button>`
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+  } else if (String(a.status) === 'arrived') {
+    acts = `<button class="btn pri" data-act="done" data-id="${a.id}">تم الكشف</button>
+            <button class="btn bad" data-act="noshow" data-id="${a.id}">لم يحضر</button>`
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+  } else {
+    acts = `<button class="btn ok" data-act="arrived" data-id="${a.id}">وصل</button>
+            <button class="btn pri" data-act="done" data-id="${a.id}">تم الكشف</button>
+            <button class="btn bad" data-act="noshow" data-id="${a.id}">لم يحضر</button>`
+         + (isDoc ? `<button class="btn ghost" data-act="cancel" data-id="${a.id}">إلغاء</button>` : '');
+  }
+  return `<div class="card">
+    <div class="appt">
+      <div class="time"><b>${esc(a.turn)}</b><span>دور</span></div>
+      <div>
+        <div class="who"><b>${esc(a.patient)}</b><span class="pill ${st.c}">${st.t}</span></div>
+        <div class="phone">${esc(a.phone)}</div>
+        <div class="m">${esc(c.name)} · ${esc(a.type)} · ${money(a.fee)} ج</div>
+      </div>
+    </div>
+    ${acts ? `<div class="acts">${acts}</div>` : ''}
+  </div>`;
+}
+function viewToday(){
+  const list = apptsOf(today(), S.clinic);
+  const ann = activeAnn();
+  let body;
+  if (!list.length) {
+    body = `<div class="card empty">مفيش حجوزات النهارده</div>`;
+  } else if (S.clinic !== 'all') {
+    body = list.map(apptCard).join('');
+  } else {
+    body = clinics().map(c => {
+      const part = list.filter(a => a.clinicId === c.id);
+      if (!part.length) return '';
+      return `<div class="grouphead">${esc(c.name)} <span class="cnt">${part.length}</span></div>`
+        + part.map(apptCard).join('');
+    }).join('');
+  }
+  return header() + stats() + `<div class="wrap">
+    ${ann ? `<div class="ann"><div class="t">إعلان للمرضى</div><p>${esc(ann.text)}</p></div>` : ''}
+    <div class="section">
+      <h2>قائمة النهارده <span class="cnt">${list.length}</span></h2>
+      ${body}
+    </div>
+    ${(() => {
+      const nos = list.filter(a => String(a.status) === 'noshow');
+      if (!nos.length) return '';
+      return `<div class="section"><h2>ما حضروش النهارده <span class="cnt">${nos.length}</span></h2>
+        <div class="list">${nos.map(a => `<div class="item">
+          <div><b>${esc(a.patient)}</b>
+            <div class="m" dir="ltr">${esc(a.phone)}</div>
+            <div class="m">${esc(clinicById(a.clinicId).name)} · دور ${esc(a.turn)} · ${esc(a.type || 'كشف')}${a.bookedBy ? ' · حجزها: ' + esc(a.bookedBy) : ''}</div>
+          </div>
+          <span class="pill" style="background:#fdecec;color:#b42318">لم يحضر</span>
+        </div>`).join('')}</div>
+      </div>`;
+    })()}
+  </div>`;
+}
+
+/* ---------- حجز جديد ---------- */
+function renderPatResults(inRecord){
+  if (S.patResults === null) return '';
+  const list = S.patResults || [];
+  if (!list.length) {
+    return `<div class="card empty" style="margin:8px 0">مفيش مريض بالاسم أو الرقم ده — كمّل كمريض جديد.</div>`;
+  }
+  return `<div class="list" style="margin:8px 0">${list.map(p => `
+    <div class="item patitem" data-act="${inRecord ? 'openPatient' : 'pickPatient'}" data-phone="${esc(p.phone)}" data-name="${esc(p.name)}">
+      <div style="flex:1">
+        <div><b>${esc(p.name)}</b> ${p.followUp ? `<span class="pill done" style="margin-inline-start:6px">إعادة</span>` : ''}</div>
+        <div class="m" dir="ltr">${esc(p.phone)}</div>
+        <div class="m">آخر زيارة: ${p.last ? longDate(p.last) : '—'} · ${p.visits} زيارة</div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function viewNew(){
+  const first = S.clinic === 'all' ? (clinics()[0] || {}).id : S.clinic;
+  const opts = clinics().map(c => `<option value="${c.id}" ${c.id===first?'selected':''}>${esc(c.name)}</option>`).join('');
+  const fee = Number(S.settings.examFee) || (clinics().find(c=>c.id===first)||{}).fee || 0;
+  const firstClinic = clinics().find(c => c.id === first) || {};
+  if (firstClinic.open === false) {
+    return header() + `<div class="wrap"><div class="section"><h2>حجز جديد</h2>
+      <div class="card empty">العيادة مقفولة دلوقتي${firstClinic.hours ? ' — ' + esc(firstClinic.hours) : ''}.
+      <br>مش بناخد حجوزات وهي مقفولة.</div></div></div>`;
+  }
+  return header() + `<div class="wrap"><div class="section">
+    <h2>حجز جديد</h2>
+    <div class="card">
+      <div class="field"><label>العيادة</label><select id="f-clinic">${opts}</select></div>
+      <div class="field"><label>الاسم أو الرقم</label>
+        <div class="searchrow">
+          <input id="p-q" placeholder="اكتب الاسم أو جزء من التليفون" autocomplete="off">
+          <button class="btn ghost" data-act="findPatient">بحث</button>
+        </div>
+      </div>
+      <div id="p-res">${S.patResults === null ? '' : renderPatResults()}</div>
+      <div class="field"><label>اسم المريض</label><input id="f-name" placeholder="الاسم بالكامل" autocomplete="off"></div>
+      <div class="field"><label>التليفون</label><input id="f-phone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="off"></div>
+      <div class="row">
+        <div class="field"><label>النوع</label><select id="f-type"><option>كشف</option><option>إعادة</option></select></div>
+        <div class="field"><label>السعر</label><input id="f-fee" inputmode="numeric" value="${fee}"><p class="hint" style="margin:6px 2px 0">السعر من الإدارة. لو غيّرته، الحجز بيتبعت للطبيب بالسعر الجديد.</p></div>
+      </div>
+      <div class="field"><label>ملاحظات</label><input id="f-notes" placeholder="اختياري" autocomplete="off"></div>
+      <button class="btn pri wide" data-act="saveBooking">سجّل الحجز وطلع الدور</button>
+      <p class="hint">الدور بيتحدد لوحده: آخر دور في العيادة النهارده، وزوّد واحد.</p>
+    </div>
+  </div></div>`;
+}
+
+/* ---------- الدخل ---------- */
+function rangeOf(seg){
+  const t = today();
+  if (seg === 'day') return [t, t, 'النهارده'];
+  if (seg === 'week') return [dayAdd(-6), t, 'آخر ٧ أيام'];
+  const d = new Date();
+  return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), t, 'الشهر ده'];
+}
+function viewPatient(){
+  const p = S.patOpen;
+  const search = p ? `<div class="card"><button class="btn ghost" style="width:100%" data-act="closePatient">بحث عن مريض تاني</button></div>` : `<div class="card">
+      <div class="field"><label>الاسم أو الرقم</label>
+        <div class="searchrow">
+          <input id="p-q" placeholder="اكتب الاسم أو جزء من التليفون" value="${esc(S.patQuery || '')}" autocomplete="off">
+          <button class="btn ghost" data-act="findPatient">بحث</button>
+        </div>
+      </div>
+      ${S.patResults === null ? '' : renderPatResults(true)}
+    </div>`;
+  if (!p) {
+    return header() + `<div class="wrap"><div class="section"><h2>سجل المرضى</h2>${search}</div></div>`;
+  }
+  const notes = p.notes || [];
+  const visits = (p.visits || []).slice().sort((a,b) => String(b.date).localeCompare(String(a.date)) || b.turn - a.turn);
+  return header() + `<div class="wrap">
+    <div class="section"><h2>سجل المرضى</h2>${search}</div>
+    <div class="card">
+      <div class="who"><b style="font-size:19px">${esc(p.name)}</b>
+        ${p.followUp ? `<span class="pill done">إعادة</span>` : ''}</div>
+      <div class="m" dir="ltr" style="margin-top:4px">${esc(p.phone)}</div>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:1;text-align:center"><div class="big" style="font-size:22px">${(p.visits||[]).length}</div><div class="hint">زيارة</div></div>
+        <div style="flex:1;text-align:center"><div class="big" style="font-size:22px">${money(p.total)}</div><div class="hint">إجمالي</div></div>
+        <div style="flex:1;text-align:center"><div class="big" style="font-size:17px">${p.last ? shortDate(p.last) : '—'}</div><div class="hint">آخر زيارة</div></div>
+      </div>
+    </div>
+    <div class="section"><h2>ملاحظات <span class="cnt">${notes.length}</span></h2><div class="card">
+      <div class="field"><label>ملاحظة جديدة</label>
+        <div class="searchrow">
+          <input id="n-text" placeholder="اكتب ملاحظة عن المريض" autocomplete="off">
+          <button class="btn ghost" data-act="addNote">إضافة</button>
+        </div>
+      </div>
+      <div class="list">${notes.length ? notes.slice().reverse().map(n => `<div class="item">
+        <div><div>${esc(n.text)}</div><div class="m">${esc(n.by || '')}${n.at ? ' · ' + shortDate(new Date(n.at).toISOString().slice(0,10)) : ''}</div></div>
+      </div>`).join('') : `<div class="empty">مفيش ملاحظات</div>`}</div>
+    </div></div>
+    <div class="section"><h2>الزيارات <span class="cnt">${visits.length}</span></h2>
+      <div class="list">${visits.length ? visits.map(v => `<div class="item">
+        <div><b>${esc(v.type || 'كشف')}</b>
+          <div class="m">${longDate(v.date)} · ${esc(clinicById(v.clinicId).name)} · دور ${esc(v.turn)}</div>
+          <div class="m">${esc({done:'تم الكشف',booked:'محجوز',arrived:'وصل',pending:'بانتظار الموافقة',cancelled:'ملغي',noshow:'لم يحضر'}[v.status] || v.status)}${v.by ? ' · حجزها: ' + esc(v.by) : ''}${v.cat ? ' · ' + esc(v.cat) : ''}</div>
+        </div>
+        <b>${money(v.fee)} ج</b></div>`).join('') : `<div class="empty">مفيش زيارات</div>`}</div>
+    </div>
+  </div>`;
+}
+
+function viewApprovals(){
+  const pend = S.appts.filter(a => String(a.status) === 'pending')
+    .sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.turn - b.turn);
+  return header() + `<div class="wrap"><div class="section">
+    <h2>الموافقات <span class="cnt">${pend.length}</span></h2>
+    ${pend.length ? pend.map(apptCard).join('')
+      : `<div class="card empty">مفيش حجوزات مستنية موافقة</div>`}
+  </div></div>`;
+}
+
+function viewDrawer(){
+  const d = S.drawer || { entries: [], balance: 0, pending: [] };
+  const isDoc = S.role === 'doctor';
+  const pend = (d.pending || []);
+  const rows = (d.entries || []).slice().reverse();
+  return header() + `<div class="wrap">
+    <div class="card" style="text-align:center">
+      <div class="hint" style="margin:0">رصيد الدرج</div>
+      <div class="big">${money(d.balance)}<span>جنيه</span></div>
+      <div class="hint">${(d.entries||[]).length} قيد</div>
+    </div>
+    ${pend.length ? `<div class="section"><h2>بانتظار الموافقة <span class="cnt">${pend.length}</span></h2>
+      <div class="list">${pend.map(e => `<div class="item">
+        <div><b>${esc(e.type)}</b><div class="m">${esc(e.note || '')} · طلب من ${e.by === 'doctor' ? 'الطبيب' : 'الاستقبال'}</div></div>
+        <div style="text-align:center"><b>${money(e.amount)} ج</b>
+          ${isDoc ? `<div style="margin-top:6px"><button class="btn ok" data-act="approveEntry" data-id="${e.id}">موافقة</button>
+          <button class="btn bad" data-act="rejectEntry" data-id="${e.id}">رفض</button></div>` : ''}
+        </div></div>`).join('')}</div></div>` : ''}
+    <div class="section"><h2>سحب من الدرج</h2><div class="card">
+      <div class="row">
+        <div class="field"><label>المبلغ</label><input id="w-amount" inputmode="numeric" placeholder="0"></div>
+        <div class="field"><label>النوع</label><select id="w-type"><option>مصاريف</option><option>راتب</option><option>إيجار</option><option>أخرى</option></select></div>
+      </div>
+      <div class="field"><label>ملاحظة</label><input id="w-note" placeholder="اختياري"></div>
+      <button class="btn pri wide" data-act="withdraw">${isDoc ? 'اسحب من الدرج' : 'اطلب سحب'}</button>
+      <p class="hint">${isDoc ? 'السحب بيتنفذ فورًا لأنه بموافقتك.' : 'الطلب مش بيأثر على الرصيد لحد ما الطبيب يوافق.'}</p>
+    </div></div>
+    <div class="section"><h2>القيود <span class="cnt">${rows.length}</span></h2>
+      <div class="list">${rows.length ? rows.map(e => `<div class="item">
+        <div><b>${e.kind === 'in' ? '+' : '−'}${money(e.amount)} ج</b>
+          <div class="m">${esc(e.type)}${e.note ? ' · ' + esc(e.note) : ''}${e.reverses ? ' · قيد عكسي' : ''}</div></div>
+        <div style="text-align:center"><b>${money(e.balanceAfter)} ج</b>
+          <div class="m">${e.status === 'approved' ? 'معتمد' : e.status === 'pending' ? 'معلّق' : 'مرفوض'}</div></div>
+      </div>`).join('') : `<div class="empty">مفيش قيود لسه</div>`}</div>
+    </div>
+  </div>`;
+}
+
+function viewIncome(){
+  const [from, to, label] = rangeOf(S.seg);
+  const total = incomeFor(from, to, S.clinic);
+  const rows = clinics().map(c => ({ c, v: incomeFor(from, to, c.id) })).filter(r => r.v > 0);
+  const max = Math.max(1, ...rows.map(r => r.v));
+  const visits = S.appts.filter(a => a.status === 'done' && a.date >= from && a.date <= to
+    && (S.clinic === 'all' || a.clinicId === S.clinic))
+    .sort((a,b) => b.date.localeCompare(a.date) || b.turn - a.turn);
+  return header() + `<div class="wrap">
+    <div class="seg">
+      <button class="${S.seg==='day'?'on':''}" data-act="seg" data-id="day">النهارده</button>
+      <button class="${S.seg==='week'?'on':''}" data-act="seg" data-id="week">الأسبوع</button>
+      <button class="${S.seg==='month'?'on':''}" data-act="seg" data-id="month">الشهر</button>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="hint" style="margin:0">${label}${S.clinic==='all'?' · كل العيادات':''}</div>
+      <div class="big">${money(total)}<span>جنيه</span></div>
+      <div class="hint">${visits.length} كشف مكتمل</div>
+    </div>
+    ${rows.length ? `<div class="section"><h2>بكل عيادة</h2><div class="card">
+      ${rows.map(r => `<div style="margin-bottom:14px">
+        <div class="who"><b>${esc(r.c.name)}</b><b>${money(r.v)} ج</b></div>
+        <div class="bar"><i style="width:${Math.round(r.v/max*100)}%"></i></div>
+      </div>`).join('')}
+    </div></div>` : ''}
+    <div class="section"><h2>الكشوفات <span class="cnt">${visits.length}</span></h2>
+      <div class="list">${visits.length ? visits.map(a => `<div class="item">
+        <div><b>${esc(a.patient)}</b><div class="m">${esc(clinicById(a.clinicId).name)} · ${longDate(a.date)} · دور ${esc(a.turn)}</div></div>
+        <b>${money(a.fee)} ج</b></div>`).join('')
+        : `<div class="empty">مفيش كشوفات في الفترة دي</div>`}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- لوحة الإدارة ---------- */
+function viewAdmin(){
+  const annItems = S.anns.length ? S.anns.map(a => `<div class="item">
+      <div style="min-width:0"><b style="display:block">${esc(a.text.slice(0,70))}${a.text.length>70?'…':''}</b>
+      <div class="m">${a.active ? 'ظاهر للمرضى' : 'موقوف'}${a.until ? ' · لحد ' + esc(a.until) : ''}</div></div>
+      <div style="display:flex;gap:8px;flex:0 0 auto">
+        <button class="btn ${a.active?'ghost':'ok'}" data-act="toggleAnn" data-id="${a.id}">${a.active?'إيقاف':'تشغيل'}</button>
+        <button class="btn bad" data-act="delAnn" data-id="${a.id}">حذف</button>
+      </div></div>`).join('') : `<div class="empty">مفيش إعلانات</div>`;
+
+  const clinicCards = S.clinics.map(c => `<div class="card">
+      <div class="field"><label>اسم العيادة</label><input id="cn-${c.id}" value="${esc(c.name)}"></div>
+      <div class="row">
+        <div class="field"><label>التليفون</label><input id="cp-${c.id}" value="${esc(c.phone||'')}" inputmode="tel"></div>
+        <div class="field"><label>سعر الكشف</label><input id="cf-${c.id}" value="${num(c.fee)}" inputmode="numeric"></div>
+      </div>
+      <button class="btn ghost" data-act="saveClinic" data-id="${c.id}">حفظ التعديل</button>
+    </div>`).join('');
+
+  return header() + `<div class="wrap">
+    <div class="section"><h2>اسم التطبيق</h2><div class="card">
+      <div class="field"><label>الاسم اللي يظهر في التطبيق</label><input id="s-name" value="${esc(S.settings.appName)}"></div>
+      <div class="field"><label>تليفون العيادة (بيظهر في شاشة القفل)</label>
+        <input id="s-phone" value="${esc(S.settings.phone||'')}" inputmode="tel"></div>
+      <button class="btn pri wide" data-act="saveSettings">حفظ</button>
+    </div></div>
+
+    <div class="section"><h2>لوحة الإعلان <span class="cnt">${S.anns.length}</span></h2>
+      <div class="list">${annItems}</div>
+      <div class="card">
+        <div class="field"><label>إعلان جديد</label>
+          <textarea id="a-text" rows="3" placeholder="مثال: العيادة شغالة من ٥ لـ ١٠ مساءً"></textarea></div>
+        <div class="field"><label>ينتهي في (اختياري)</label><input id="a-until" type="date"></div>
+        <button class="btn pri wide" data-act="addAnn">أضف الإعلان</button>
+      </div>
+    </div>
+
+    <div class="section"><h2>العيادات <span class="cnt">${S.clinics.length}</span></h2>
+      ${clinicCards}
+      <div class="card">
+        <div class="field"><label>عيادة جديدة</label><input id="nc-name" placeholder="اسم العيادة"></div>
+        <div class="row">
+          <div class="field"><label>التليفون</label><input id="nc-phone" inputmode="tel"></div>
+          <div class="field"><label>سعر الكشف</label><input id="nc-fee" inputmode="numeric" value="200"></div>
+        </div>
+        <button class="btn ghost" data-act="addClinic">أضف العيادة</button>
+      </div>
+    </div>
+
+    <div class="section"><h2>تيليجرام</h2><div class="card">
+      <div class="field"><label>رقم الشات اللي هيوصله إشعار كل حجز</label>
+        <input id="s-chat" value="${esc(S.settings.tgChat||'')}" placeholder="123456789" inputmode="numeric"></div>
+      <button class="btn ghost" data-act="saveTg">حفظ</button>
+      <p class="hint">توكن البوت مش بيتحفظ جوه التطبيق، مكانه على السيرفر بس.</p>
+    </div></div>
+
+    <div class="section"><h2>الموظفين <span class="cnt">${(S.employees||[]).length}</span></h2>
+      ${(S.employees||[]).map(e => `<div class="card">
+        <div class="field"><label>الاسم</label><input id="en-${e.id}" value="${esc(e.name)}"></div>
+        <div class="row">
+          <div class="field"><label>الكود</label><input id="ec-${e.id}" value="${esc(e.code)}" inputmode="numeric"></div>
+          <div class="field"><label>العيادة</label><select id="ecl-${e.id}">
+            <option value="">بدون عيادة</option>
+            ${S.clinics.map(c => `<option value="${c.id}" ${c.id===e.clinicId?'selected':''}>${esc(c.name)}</option>`).join('')}
+          </select></div>
+        </div>
+        <div class="row" style="gap:8px">
+          <button class="btn ghost" style="flex:1" data-act="saveEmployee" data-id="${e.id}">حفظ</button>
+          <button class="btn ${e.active?'bad':'ok'}" style="flex:1" data-act="toggleEmployee" data-id="${e.id}">${e.active?'إيقاف':'تفعيل'}</button>
+        </div>
+        <p class="hint" style="margin:8px 2px 0">${e.active?'شغال':'متوقف — التطبيق بيتقفل عليه'}</p>
+      </div>`).join('') || `<div class="card empty">مفيش موظفين مسجلين</div>`}
+      <div class="card">
+        <div class="field"><label>اسم الموظف الجديد</label><input id="ne-name" placeholder="الاسم"></div>
+        <div class="row">
+          <div class="field"><label>الكود</label><input id="ne-code" inputmode="numeric" placeholder="كود الدخول"></div>
+          <div class="field"><label>العيادة</label><select id="ne-clinic">
+            <option value="">بدون عيادة</option>
+            ${S.clinics.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+          </select></div>
+        </div>
+        <button class="btn pri wide" data-act="addEmployee">أضف الموظف</button>
+        <p class="hint" style="margin:8px 2px 0">كل موظف بيدخل بكوده، وكل حركة بتتسجل باسمه. الإيقاف بيقفل التطبيق عليه فورًا، ومش بيمسح أي حجز أو فلوس من سجله.</p>
+      </div>
+    </div>
+
+    <div class="section"><h2>الجهاز</h2><div class="card">
+      <p class="hint" style="margin:0 0 12px">الدخول بيفضل مفتوح على الجهاز ده لحد ما تقفل الجلسة.</p>
+      <button class="btn bad wide" data-act="staffLogout">خروج من الموظفين</button>
+    </div></div>
+  </div>`;
+}
+
+/* ---------- واجهة الزائر: حجز ودور بس ---------- */
+function publicHeader(){
+  return `<header><div class="wrap"><div class="top">
+    <div><h1>${esc(S.publicInfo.appName)}</h1><div class="sub">${longDate(today())}</div></div>
+    <div class="hbtns"><button class="hbtn" data-act="refresh" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : 'تحديث'}</button></div>
+  </div>${statusBar()}</div></header>`;
+}
+function viewPublic(){
+  const info = S.publicInfo;
+  return publicHeader() + `<div class="wrap">
+    ${info.announcement ? `<div class="ann"><div class="t">إعلان</div><p>${esc(info.announcement)}</p></div>` : ''}
+    <div class="card" style="text-align:center;padding:34px 16px;margin-top:16px">
+      <div class="hint" style="margin:0">الدور الحالي</div>
+      <div style="font-size:76px;font-weight:800;line-height:1.1;color:var(--brand);letter-spacing:-2px">${esc(info.currentTurn || 0)}</div>
+      <div class="hint" style="margin:0">${longDate(today())}</div>
+    </div>
+    <div style="text-align:center;margin:30px 0 10px">
+      <button class="btn ghost" style="padding:13px 30px" data-act="staffGate">دخول</button>
+    </div>
+  </div>`;
+}
+function viewGate(){
+  return publicHeader() + `<div class="wrap"><div class="section"><h2>دخول</h2><div class="card">
+    <div class="field"><label>الكود</label><input id="g-pass" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></div>
+    <button class="btn pri wide" data-act="staffLogin">دخول</button>
+    <button class="btn ghost wide" style="margin-top:10px" data-act="staffCancel">رجوع</button>
+  </div></div></div>`;
+}
+
+/* ---------- التنقل ---------- */
+const ICO = {
+  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  new:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>',
+  income:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="12" cy="12" r="2.7"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.6a1.5 1.5 0 0 0 .3 1.7l.1.1a1.9 1.9 0 1 1-2.7 2.7l-.1-.1a1.5 1.5 0 0 0-1.7-.3 1.5 1.5 0 0 0-.9 1.4v.2a1.9 1.9 0 1 1-3.8 0v-.1a1.5 1.5 0 0 0-1-1.4 1.5 1.5 0 0 0-1.7.3l-.1.1a1.9 1.9 0 1 1-2.7-2.7l.1-.1a1.5 1.5 0 0 0 .3-1.7 1.5 1.5 0 0 0-1.4-.9h-.2a1.9 1.9 0 1 1 0-3.8h.1a1.5 1.5 0 0 0 1.4-1 1.5 1.5 0 0 0-.3-1.7l-.1-.1a1.9 1.9 0 1 1 2.7-2.7l.1.1a1.5 1.5 0 0 0 1.7.3h.1a1.5 1.5 0 0 0 .9-1.4v-.2a1.9 1.9 0 1 1 3.8 0v.1a1.5 1.5 0 0 0 .9 1.4 1.5 1.5 0 0 0 1.7-.3l.1-.1a1.9 1.9 0 1 1 2.7 2.7l-.1.1a1.5 1.5 0 0 0-.3 1.7v.1a1.5 1.5 0 0 0 1.4.9h.2a1.9 1.9 0 1 1 0 3.8h-.1a1.5 1.5 0 0 0-1.4.9z"/></svg>',
+  lock:  '<svg viewBox="0 0 24 24" fill="none" stroke="#e8edf3" stroke-width="1.7" stroke-linecap="round"><rect x="4.5" y="10.2" width="15" height="10.3" rx="2.8"/><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/></svg>',
+  tool:  '<svg viewBox="0 0 24 24" fill="none" stroke="#e8edf3" stroke-width="1.7" stroke-linecap="round"><path d="M14.5 6.5a3.7 3.7 0 0 0 5 4.9L21 13l-8 8-2.4-2.4-2.6-2.6L5 13.4l1.6-1.5a3.7 3.7 0 0 0 4.9-5l3 3z"/></svg>'
+};
+function nav(){
+  const items = S.role === 'doctor'
+    ? [['today','اليوم'],['patients','المرضى'],['approve','الموافقات'],['income','الدرج'],['admin','الإدارة']]
+    : [['today','اليوم'],['new','حجز جديد'],['patients','المرضى'],['income','الدرج']];
+  return `<nav>${items.map(([id,label]) =>
+    `<button class="${S.view===id?'on':''}" data-act="nav" data-id="${id}"><span class="i">${ICO[id] || ''}</span>${label}</button>`).join('')}</nav>`;
+}
+function renderNoData(){
+  return `<div class="wrap"><div class="card empty" style="margin-top:40px;padding:34px 18px">
+    <div style="font-size:34px;margin-bottom:10px">⚠️</div>
+    <b style="font-size:17px;display:block;margin-bottom:6px">تعذر تحميل بيانات اليوم</b>
+    <p class="hint" style="margin-bottom:16px">الشبكة مش متاحة أو الخادم مش بيرد. مفيش أي بيانات معروضة لحد ما التحميل ينجح.</p>
+    <button class="btn pri" style="width:100%;padding:15px" data-act="reload">إعادة المحاولة</button>
+  </div></div>`;
+}
+function renderLoading(){
+  return `<div class="lockwrap"><div class="lockcard">
+    <div class="spin"></div>
+    <h1>جارٍ التحميل…</h1>
+    <p>بنجيب بيانات النهارده من السيرفر.</p>
+  </div></div>`;
+}
+/* أي إعادة رسم بتحصل والتطبيق شغال (مزامنة، قفل، تحديث) ما تمسحش اللي بيكتبه المستخدم */
+function snapInputs(){
+  const o = {};
+  document.querySelectorAll('#app input, #app select, #app textarea').forEach(el => {
+    if (el.id) o[el.id] = el.value;
+  });
+  return o;
+}
+function restoreInputs(o){
+  Object.keys(o).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== o[id]) el.value = o[id];
+  });
+}
+function render(){
+  document.title = S.publicInfo.appName || S.settings.appName;
+  const app = $('#app');
+  const keep = snapInputs();
+  if (S.locked) { document.body.classList.add('locked'); app.innerHTML = renderLocked(); return; }
+  if (!S.loaded && !S.loadError && !S.cachedAt) { app.innerHTML = renderLoading(); return; }
+  document.body.classList.remove('locked');
+  if (!S.publicInfo.appName && !S.role) { app.innerHTML = renderNoData(); restoreInputs(keep); return; }
+  if (S.role && !S.publicInfo.appName) S.publicInfo.appName = S.settings.appName || 'عيادة الدكتور';
+  if (!S.role) {
+    document.body.classList.remove('staff');
+    app.innerHTML = (S.view === 'gate') ? viewGate() : viewPublic();
+    restoreInputs(keep);
+    return;
+  }
+  if (S.role !== 'doctor' && (S.view === 'approve' || S.view === 'admin')) S.view = 'today';
+  document.body.classList.add('staff');
+  const body = S.view === 'new' ? viewNew()
+             : S.view === 'income' ? viewDrawer()
+             : S.view === 'patients' ? viewPatient()
+             : S.view === 'approve' ? viewApprovals()
+             : S.view === 'admin' ? viewAdmin() : viewToday();
+  app.innerHTML = body + nav();
+  restoreInputs(keep);
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- الأفعال ---------- */
+function findAppt(id){ return S.appts.find(a => a.id === id); }
+function setStatus(id, status){
+  const a = findAppt(id); if (!a) return;
+  a.status = status;
+  if (status === 'done') a.paid = true;
+  Store.save();
+  Off.saveCache();
+  enqueue('setStatus', [id, status]);
+  render();
+  toast(status === 'done' ? 'تم تسجيل الكشف' : status === 'arrived' ? 'تم تسجيل الوصول'
+      : status === 'noshow' ? 'تم تسجيل إنه محضرش' : 'تم إلغاء الحجز');
+}
+const ACTIONS = {
+  refresh(){ refresh(false); },
+  staffGate(){ S.view = 'gate'; render(); },
+  staffCancel(){ S.view = 'today'; render(); },
+  async staffLogin(){
+    const code = $('#g-pass').value.trim();
+    if (!code) { toast('اكتب الكود'); return; }
+    if (!navigator.onLine) { toast('محتاج نت أول مرة عشان تسجل الدخول'); return; }
+    try {
+      const res = await api('login', [code]);
+      if (!res || !res.ok) { toast('الكود غلط'); return; }
+      S.sess = res.session;
+      try { localStorage.setItem('docapp:sess', S.sess); } catch (e) {}
+      const d = await api('boot', [S.sess]);
+      if (!applyData(d)) { toast('تعذر التحميل'); return; }
+      await Off.saveCache();
+      S.view = 'today'; render();
+      await ensureBlock((S.clinic === 'all' ? (S.clinics[0] || {}).id : S.clinic), today());
+    } catch (e) { toast('تعذر الدخول'); }
+  },
+  staffLogout(){
+    if (S.sess) api('staffLogout', [S.sess]).catch(() => {});
+    S.role = ''; S.sess = null; S.pending = 0; S.view = 'today';
+    try { localStorage.removeItem('docapp:sess'); } catch (e) {}
+    render();
+  },
+  nav(id){ S.view = id; render(); },
+  clinic(id){ S.clinic = id; render(); },
+  seg(id){ S.seg = id; render(); },
+  arrived(id){ setStatus(id,'arrived'); },
+  reopen(id){ setStatus(id,'booked'); },
+  async approveBooking(id){ await callStatus('approveBooking', [S.sess, id], 'تم اعتماد الحجز'); },
+  async rejectBooking(id){ await callStatus('rejectBooking', [S.sess, id], 'تم رفض الحجز'); },
+  async approveEntry(id){ await callStatus('approveEntry', [S.sess, id, true], 'تم اعتماد السحب'); },
+  async rejectEntry(id){ await callStatus('approveEntry', [S.sess, id, false], 'تم رفض السحب'); },
+  async withdraw(){
+    const amount = num($('#w-amount').value);
+    const type = $('#w-type').value;
+    const note = $('#w-note').value.trim();
+    if (!(amount > 0)) { toast('اكتب مبلغ صحيح'); return; }
+    try {
+      const r = await api('withdraw', [S.sess, { amount: amount, type: type, note: note }]);
+      if (!r || !r.ok) { toast('مش قادر أسجل السحب'); return; }
+      toast(S.role === 'doctor' ? 'تم السحب' : 'الطلب اتبعت للطبيب');
+      await refresh(true);
+    } catch (e) { toast('محتاج نت'); }
+  },
+  done(id){ setStatus(id,'done'); },
+  cancel(id){ setStatus(id,'cancelled'); },
+  noshow(id){ setStatus(id,'noshow'); },
+  reload(){ S.loaded = false; S.loadError = false; render(); syncFromServer(); },
+  recheck(){ toast('بنجرب تاني…'); checkSwitch(); setTimeout(() => { if (S.locked) toast('لسه مقفول'); }, 1500); },
+  async findPatient(){
+    const q = ($('#p-q') ? $('#p-q').value : '').trim();
+    if (!q) { toast('اكتب اسم أو رقم'); return; }
+    try {
+      const r = await api('patients', [S.sess, q]);
+      S.patResults = (r && r.ok) ? r.patients : [];
+      if (!r || !r.ok) toast('البحث محتاج نت');
+      render();
+    } catch (e) { toast('البحث محتاج نت'); }
+  },
+  closePatient(){ S.patOpen = null; S.patResults = null; render(); },
+  async openPatient(id, el){
+    const phone = el.getAttribute('data-phone') || '';
+    try {
+      const r = await api('patient', [S.sess, phone]);
+      S.patOpen = (r && r.ok) ? r : null;
+      if (!r || !r.ok) toast('محتاج نت');
+      render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async saveEmployee(id){
+    const list = (S.employees || []).slice();
+    const cur = list.find(e => e.id === id) || { id: id };
+    const row = Object.assign({}, cur, {
+      name: ($('#en-' + id) ? $('#en-' + id).value : '').trim() || cur.name,
+      code: ($('#ec-' + id) ? $('#ec-' + id).value : '').trim() || cur.code,
+      clinicId: ($('#ecl-' + id) ? $('#ecl-' + id).value : '')
+    });
+    try {
+      const r = await api('saveEmployees', [S.sess, [row]]);
+      if (!r || !r.ok) { toast(r && r.error === 'unauthorised' ? 'مش من صلاحيتك' : 'مش قادر أحفظ'); return; }
+      S.employees = list.filter(e => e.id !== id).concat([row]);
+      toast('تم الحفظ'); render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async toggleEmployee(id){
+    const row = (S.employees || []).find(e => e.id === id); if (!row) return;
+    const next = Object.assign({}, row, { active: !row.active });
+    try {
+      const r = await api('saveEmployees', [S.sess, [next]]);
+      if (!r || !r.ok) { toast(r && r.error === 'unauthorised' ? 'مش من صلاحيتك' : 'مش قادر أتمم'); return; }
+      row.active = next.active;
+      toast(next.active ? 'الموظف اتفعّل' : 'الموظف اتوقف — التطبيق بيتقفل عليه');
+      render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async addEmployee(){
+    const name = ($('#ne-name') ? $('#ne-name').value : '').trim();
+    const code = ($('#ne-code') ? $('#ne-code').value : '').trim();
+    const clinicId = ($('#ne-clinic') ? $('#ne-clinic').value : '');
+    if (!name || !code) { toast('اكتب الاسم والكود'); return; }
+    const row = { id: uid(), name: name, code: code, clinicId: clinicId, active: true };
+    try {
+      const r = await api('saveEmployees', [S.sess, [row]]);
+      if (!r || !r.ok) { toast(r && r.error === 'unauthorised' ? 'مش من صلاحيتك' : 'مش قادر أضيف'); return; }
+      S.employees = (S.employees || []).concat([row]);
+      toast('تمت إضافة الموظف'); render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  async addNote(){
+    const t = ($('#n-text') ? $('#n-text').value : '').trim();
+    if (!t || !S.patOpen) { toast('اكتب ملاحظة'); return; }
+    try {
+      const r = await api('addNote', [S.sess, S.patOpen.phone, t]);
+      if (!r || !r.ok) { toast('محتاج نت'); return; }
+      const rr = await api('patient', [S.sess, S.patOpen.phone]);
+      if (rr && rr.ok) S.patOpen = rr;
+      toast('تمت إضافة الملاحظة');
+      render();
+    } catch (e) { toast('محتاج نت'); }
+  },
+  pickPatient(id, el){
+    const phone = el.getAttribute('data-phone') || '';
+    const name = el.getAttribute('data-name') || '';
+    if ($('#f-name')) $('#f-name').value = name;
+    if ($('#f-phone')) $('#f-phone').value = phone;
+    const hit = (S.patResults || []).find(p => p.name === name && p.phone === phone) || {};
+    S.pickedPatient = hit;
+    const feeEl = $('#f-fee');
+    const typeEl = $('#f-type');
+    if (hit.followUp) {
+      if (feeEl) feeEl.value = Number(S.settings.followFee || S.settings.examFee) || Number(feeEl.value);
+      if (typeEl) typeEl.value = 'إعادة';
+    } else if (feeEl) {
+      feeEl.value = Number(S.settings.examFee) || Number(feeEl.value);
+      if (typeEl) typeEl.value = 'كشف';
+    }
+    toast('اتعبّى من سجل المريض');
+    render();
+  },
+  async saveBooking(){
+    const clinicId = $('#f-clinic').value;
+    const name = $('#f-name').value.trim();
+    const phone = $('#f-phone').value.trim();
+    if (!name) { toast('اكتب اسم المريض'); return; }
+    if (phone.replace(/\D/g,'').length < 8) { toast('رقم التليفون ناقص'); return; }
+    const date = today();
+    const turn = await takeTurn(clinicId, date);
+    if (turn === null) { toast('أرقام اليوم خلصت على الجهاز — وصّل النت مرة'); return; }
+    const obj = { id:uid(), clinicId, date, turn, patient:name, phone,
+      type:$('#f-type').value, status:'booked', fee:num($('#f-fee').value),
+      paid:false, notes:$('#f-notes').value.trim(), createdAt:Date.now() };
+    S.appts.push(obj);
+    Store.save(); Off.saveCache();
+    await enqueue('addAppt', [obj]);
+    S.clinic = clinicId; S.view = 'today'; render();
+    toast('تم الحجز — الدور ' + turn);
+  },
+  adminLogin(){
+    if ($('#f-pass').value === String(S.settings.adminPass)) { S.admin = true; render(); toast('أهلاً بيك'); }
+    else toast('كلمة السر غلط');
+  },
+  saveSettings(){
+    S.settings.appName = $('#s-name').value.trim() || 'عيادة الدكتور';
+    S.settings.phone = $('#s-phone').value.trim();
+    Store.save(); if (navigator.onLine) api('saveSettings', [S.sess].concat([S.settings])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render(); toast('تم الحفظ');
+  },
+  addAnn(){
+    const text = $('#a-text').value.trim();
+    if (!text) { toast('اكتب نص الإعلان'); return; }
+    S.anns.unshift({ id:uid(), text, active:true, until:$('#a-until').value || '' });
+    Store.save(); if (navigator.onLine) api('saveAnns', [S.sess].concat([S.anns])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render(); toast('تم إضافة الإعلان');
+  },
+  toggleAnn(id){
+    const a = S.anns.find(x => x.id === id); if (!a) return;
+    a.active = !a.active;
+    Store.save(); if (navigator.onLine) api('saveAnns', [S.sess].concat([S.anns])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render();
+  },
+  delAnn(id){
+    S.anns = S.anns.filter(x => x.id !== id);
+    Store.save(); if (navigator.onLine) api('saveAnns', [S.sess].concat([S.anns])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render(); toast('تم الحذف');
+  },
+  saveClinic(id){
+    const c = S.clinics.find(x => x.id === id); if (!c) return;
+    c.name = $('#cn-' + id).value.trim() || c.name;
+    c.phone = $('#cp-' + id).value.trim();
+    c.fee = num($('#cf-' + id).value);
+    Store.save(); if (navigator.onLine) api('saveClinics', [S.sess].concat([S.clinics])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render(); toast('تم حفظ العيادة');
+  },
+  addClinic(){
+    const name = $('#nc-name').value.trim();
+    if (!name) { toast('اكتب اسم العيادة'); return; }
+    S.clinics.push({ id:uid(), name, phone:$('#nc-phone').value.trim(),
+      fee:num($('#nc-fee').value), active:true });
+    Store.save(); if (navigator.onLine) api('saveClinics', [S.sess].concat([S.clinics])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); render(); toast('تم إضافة العيادة');
+  },
+  saveTg(){
+    S.settings.tgChat = $('#s-chat').value.trim();
+    Store.save(); if (navigator.onLine) api('saveSettings', [S.sess].concat([S.settings])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); toast('تم الحفظ');
+  },
+  savePass(){
+    const p = $('#s-pass').value.trim();
+    if (p.length < 4) { toast('كلمة السر قصيرة'); return; }
+    S.settings.adminPass = p;
+    Store.save(); if (navigator.onLine) api('saveSettings', [S.sess].concat([S.settings])).catch(() => toast('محتاج نت للحفظ')); else toast('محتاج نت للحفظ'); toast('تم تغيير كلمة السر');
+  }
+};
+
+/* ---------- تشغيل ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) { e.preventDefault(); fn(el.dataset.id, el, e); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'f-clinic') {
+    const c = S.clinics.find(x => x.id === e.target.value);
+    if (c) $('#f-fee').value = num(c.fee);
+  }
+});
+window.addEventListener('visibilitychange', () => { if (!document.hidden) checkSwitch(); });
+window.addEventListener('online', checkSwitch);
+
+function applyPublic(d){
+  if (!d || !d.ok) return false;
+  S.publicInfo = { appName: d.appName || '', announcement: d.announcement || '', clinics: d.clinics || [], currentTurn: Number(d.currentTurn) || 0 };
+  S.loaded = true; S.loadError = false;
+  return true;
+}
+function applyData(d){
+  if (!d || !d.ok) return false;
+  S.role = d.role || 'staff';
+  S.settings = d.settings || S.settings;
+  S.clinics  = d.clinics  || S.clinics;
+  S.appts    = d.appts    || S.appts;
+  S.anns     = d.anns     || S.anns;
+  if (d.drawer) S.drawer = d.drawer;
+  if (d.pending) S.pendingApprovals = d.pending;
+  if (d.employees) S.employees = d.employees;
+  S.loaded = true; S.loadError = false;
+  Store.save();
+  return true;
+}
+/* لما التطبيق يشتغل من Apps Script: السيرفر هو المصدر، والمحلي كاش للأوفلاين */
+function syncFromServer(){ if (S.sess) refresh(true); }
+
+async function boot(){
+  S.device = deviceId();
+  Store.load();
+  try { S.sess = localStorage.getItem('docapp:sess'); } catch (e) {}
+  if (S.sess) {
+    const c = await Off.loadCache('staff');
+    if (!c) { await Off.loadCache('doctor'); }
+  }
+  if (!S.publicInfo.appName) await Off.loadCache('public');
+  S.pending = (await Off.outbox()).length;
+  render();
+  if (navigator.onLine) {
+    try { await refresh(true); } catch (e) {}
+    if (S.role) await ensureBlock((S.clinic === 'all' ? (S.clinics[0] || {}).id : S.clinic), today());
+    syncNow();
+  }
+}
+window.addEventListener('online', () => { S.online = true; render(); syncNow(); });
+window.addEventListener('offline', () => { S.online = false; render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) syncNow(); });
+if (!isServer() && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+checkSwitch();
+boot();
+})();
+
+</script>
+</body>
+</html>
