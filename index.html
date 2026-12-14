@@ -215,6 +215,8 @@ const S = {
   lastTurn: null,
   loaded: false,      // البيانات جت من السيرفر؟
   loadError: false,   // فشل التحميل؟
+  slow: false,        // السيرفر اتأخر
+  freshOnce: false,   // جالنا رد جديد في الجلسة دي
   locked: null,        // null | 'off' | 'maintenance'
   booking: null,
   device: '',        // معرّف ثابت للجهاز (بيتحفظ في المتصفح)
@@ -265,7 +267,8 @@ function gsCall(fn, args){
   });
 }
 
-let directRpc = false;   // اتأكدنا إن مفيش وسيط على نفس الدومين، بنكلم السيرفر على طول
+let directRpc = (location.hostname === 'doctor.local');   // في تطبيق الأندرويد مفيش وسيط أصلاً
+
 async function api(fn, args){
   if (isServer()) return gsCall(fn, args);
   const body = JSON.stringify({ fn: fn, args: args || [] });
@@ -437,11 +440,11 @@ async function refresh(force){
       if (!S.publicInfo.appName) {
         try { const p = await api('publicBoot', []); if (p && p.ok) applyPublic(p); } catch (e) {}
       }
-      try {
-        const o = await api('orders', [S.sess, d.date || today()]);
-        if (o && o.ok) { S.orders = o.orders || {}; S.rules = o.rules || []; }
-      } catch (e) {}
+      api('orders', [S.sess, d.date || today()]).then(o => {
+        if (o && o.ok) { S.orders = o.orders || {}; S.rules = o.rules || []; render(); }
+      }).catch(() => {});
       S.cachedAt = Date.now();
+      snapSave();
       await Off.saveCache();
       render();
       return true;
@@ -568,6 +571,7 @@ function statusBar(){
   if (offline) bits.push('بدون اتصال');
   if (S.pending) bits.push(S.pending + ' عملية في انتظار المزامنة');
   if (S.cachedAt) bits.push('آخر تحديث ' + new Date(S.cachedAt).toLocaleTimeString('ar-EG', {hour:'2-digit',minute:'2-digit'}));
+  if (S.loaded && !S.freshOnce) bits.push('بيتحدّث');
   return `<div class="statusbar ${offline ? 'off' : 'pend'}">${bits.join(' · ')}</div>`;
 }
 function stats(){
@@ -1112,6 +1116,13 @@ function renderNoData(){
   </div></div>`;
 }
 function renderLoading(){
+  if (S.slow) {
+    return `<div class="lockwrap"><div class="lockcard">
+      <h1>السيرفر بطيء</h1>
+      <p>الطلب واخد وقت أطول من المعتاد. بياناتك المحفوظة على الجهاز موجودة، وجرب تاني.</p>
+      <button class="btn pri wide" data-act="reload" style="margin-top:14px">جرّب تاني</button>
+    </div></div>`;
+  }
   return `<div class="lockwrap"><div class="lockcard">
     <div class="spin"></div>
     <h1>جارٍ التحميل…</h1>
@@ -1237,7 +1248,7 @@ const ACTIONS = {
   done(id){ setStatus(id,'done'); },
   cancel(id){ setStatus(id,'cancelled'); },
   noshow(id){ setStatus(id,'noshow'); },
-  reload(){ S.loaded = false; S.loadError = false; render(); syncFromServer(); },
+  reload(){ S.loaded = false; S.loadError = false; S.slow = false; render(); syncFromServer(); },
   recheck(){ toast('بنجرب تاني…'); checkSwitch(); setTimeout(() => { if (S.locked) toast('لسه مقفول'); }, 1500); },
   async findPatient(){
     const q = ($('#p-q') ? $('#p-q').value : '').trim();
@@ -1530,28 +1541,51 @@ function applyData(d){
   if (d.pending) S.pendingApprovals = d.pending;
   if (d.employees) S.employees = d.employees;
   if (d.commentsOpen) S.commentsOpen = d.commentsOpen;
-  S.loaded = true; S.loadError = false;
+  S.loaded = true; S.loadError = false; S.slow = false; S.freshOnce = true;
   Store.save();
   return true;
 }
 /* لما التطبيق يشتغل من Apps Script: السيرفر هو المصدر، والمحلي كاش للأوفلاين */
 function syncFromServer(){ if (S.sess) refresh(true); }
 
+function snapSave(){
+  try {
+    if (!S.role) return;
+    const snap = { role: S.role, settings: S.settings, clinics: S.clinics, anns: S.anns,
+                   appts: (S.appts || []).filter(a => String(a.date) >= today()), at: S.cachedAt || Date.now() };
+    localStorage.setItem('docapp:snap', JSON.stringify(snap));
+  } catch (e) {}
+}
+function snapLoad(){
+  try {
+    const raw = localStorage.getItem('docapp:snap');
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !d.role) return false;
+    S.role = d.role; S.settings = d.settings || S.settings; S.clinics = d.clinics || S.clinics;
+    S.anns = d.anns || S.anns; S.appts = d.appts || S.appts; S.loaded = true; S.cachedAt = d.at;
+    return true;
+  } catch (e) { return false; }
+}
 async function boot(){
   S.device = deviceId();
   Store.load();
   try { S.sess = localStorage.getItem('docapp:sess'); } catch (e) {}
-  if (S.sess) {
-    const c = await Off.loadCache('staff');
-    if (!c) { await Off.loadCache('doctor'); }
+  /* أول رسم فوري من آخر لقطة محفوظة — من غير أي انتظار للشبكة */
+  let painted = false;
+  if (S.sess) painted = snapLoad();
+  render();
+  if (S.sess && !painted) {
+    try { const c = await Off.loadCache('staff'); if (!c) await Off.loadCache('doctor'); } catch (e) {}
   }
-  if (!S.publicInfo.appName) await Off.loadCache('public');
-  S.pending = (await Off.outbox()).length;
+  if (!S.publicInfo.appName) { try { await Off.loadCache('public'); } catch (e) {} }
+  try { S.pending = (await Off.outbox()).length; } catch (e) {}
   render();
   if (navigator.onLine) {
-    try { await refresh(true); } catch (e) {}
-    if (S.role) await ensureBlock((S.clinic === 'all' ? (S.clinics[0] || {}).id : S.clinic), today());
-    syncNow();
+    const first = refresh(true);
+    const guard = new Promise(r => setTimeout(() => { if (!S.loaded) { S.slow = true; render(); } r('slow'); }, 8000));
+    try { await Promise.race([first, guard]); } catch (e) {}
+    if (S.loaded && S.role) { ensureBlock((S.clinic === 'all' ? (S.clinics[0] || {}).id : S.clinic), today()).catch(() => {}); syncNow(); }
   }
 }
 window.addEventListener('online', () => { S.online = true; render(); syncNow(); });
