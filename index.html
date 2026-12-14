@@ -588,7 +588,7 @@ function commentBlock(a){
   const open = S.openComment === a.id;
   const last = list && list.length ? list[list.length - 1] : null;
   const head = `<div style="display:flex;align-items:center;gap:8px;margin-top:10px">
-      <button class="btn ghost" style="padding:6px 12px" data-act="toggleComment" data-id="${a.id}">💬 تعليق</button>
+      <button class="btn ghost" style="padding:6px 12px" data-act="toggleComment" data-id="${a.id}">تعليق</button>
       ${last ? `<span class="m">${last.role === 'doctor' ? 'الطبيب' : 'الموظف'}: ${esc(last.text.slice(0,40))}</span>` : ''}
     </div>`;
   if (!open) return head;
